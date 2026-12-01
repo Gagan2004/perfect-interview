@@ -1,0 +1,271 @@
+"use client";
+
+import React, { useMemo } from "react";
+import { AlertTriangle, CheckCircle2, Flame, Printer } from "lucide-react";
+import type { KitBuilderMeta, KitData } from "@/lib/types";
+
+interface WeakSpotItem {
+  reqId: string;
+  text: string;
+  priority: "must" | "nice";
+  reason: string;
+  riskScore: number;
+}
+
+export function WeakSpotsAndPrintSection({
+  kit,
+  meta,
+  onDrillWeakSpots,
+}: {
+  kit: KitData;
+  meta: KitBuilderMeta | null;
+  onDrillWeakSpots: () => void;
+}) {
+  const analysis = useMemo(() => {
+    const uncoveredSet = new Set(kit.coverage.uncovered_requirement_ids);
+    const weakSpots: WeakSpotItem[] = [];
+
+    let totalWeight = 0;
+    let earnedWeight = 0;
+
+    for (const req of kit.role.requirements) {
+      const weight = req.priority === "must" ? 2 : 1;
+      totalWeight += weight;
+
+      const linkedCards = kit.flashcards.filter((f) =>
+        f.requirement_ids.includes(req.id)
+      );
+      const isUncovered = uncoveredSet.has(req.id);
+
+      if (isUncovered) {
+        weakSpots.push({
+          reqId: req.id,
+          text: req.text,
+          priority: req.priority,
+          reason: "No question covers this requirement yet",
+          riskScore: req.priority === "must" ? 100 : 60,
+        });
+        continue;
+      }
+
+      if (linkedCards.length === 0) {
+        earnedWeight += weight * 0.5;
+        continue;
+      }
+
+      let cardScoreSum = 0;
+      let unpracticed = 0;
+      let lowConfidence = 0;
+
+      for (const card of linkedCards) {
+        const entry = meta?.practice[card.id];
+        if (!entry) {
+          unpracticed++;
+          cardScoreSum += 0.25;
+        } else if (entry.confidence === 1) {
+          lowConfidence++;
+          cardScoreSum += 0.35;
+        } else if (entry.confidence === 2) {
+          cardScoreSum += 0.7;
+        } else {
+          cardScoreSum += 1.0;
+        }
+      }
+
+      const avg = cardScoreSum / linkedCards.length;
+      earnedWeight += weight * avg;
+
+      if (lowConfidence > 0) {
+        weakSpots.push({
+          reqId: req.id,
+          text: req.text,
+          priority: req.priority,
+          reason: `${lowConfidence} flashcard(s) marked Needs Work`,
+          riskScore: req.priority === "must" ? 90 : 50,
+        });
+      } else if (unpracticed === linkedCards.length) {
+        weakSpots.push({
+          reqId: req.id,
+          text: req.text,
+          priority: req.priority,
+          reason: "Not yet practiced in Flashcards",
+          riskScore: req.priority === "must" ? 70 : 35,
+        });
+      }
+    }
+
+    const readinessScore =
+      totalWeight > 0 ? Math.round((earnedWeight / totalWeight) * 100) : 100;
+
+    weakSpots.sort((a, b) => b.riskScore - a.riskScore);
+    return { readinessScore, weakSpots };
+  }, [kit, meta]);
+
+  return (
+    <section className="space-y-6">
+      <div className="no-print grid gap-4 md:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+            Interview Readiness Score
+          </p>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-3xl font-bold text-slate-900">
+              {analysis.readinessScore}%
+            </span>
+            <span className="text-xs text-slate-500">weighted by must-haves &amp; practice</span>
+          </div>
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className={`h-full rounded-full ${
+                analysis.readinessScore >= 75
+                  ? "bg-emerald-600"
+                  : analysis.readinessScore >= 45
+                  ? "bg-amber-500"
+                  : "bg-rose-500"
+              }`}
+              style={{ width: `${analysis.readinessScore}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:col-span-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              Actionable Prep Tools
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              Drill your lowest-confidence requirements or print a condensed 1-page interview
+              cheat sheet for final review.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onDrillWeakSpots}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-rose-700"
+            >
+              <Flame className="h-3.5 w-3.5" />
+              Drill Weak Spots
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Print 1-Page Cheat Sheet
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="no-print rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h3 className="text-base font-semibold text-slate-900">
+          Ranked Weak Spots ({analysis.weakSpots.length})
+        </h3>
+        {analysis.weakSpots.length === 0 ? (
+          <p className="mt-3 inline-flex items-center gap-2 text-sm text-emerald-700">
+            <CheckCircle2 className="h-4 w-4" />
+            Every requirement is covered and practiced with strong confidence!
+          </p>
+        ) : (
+          <div className="mt-3 space-y-2.5">
+            {analysis.weakSpots.map((ws) => (
+              <div
+                key={ws.reqId}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-semibold text-slate-500">
+                      {ws.reqId}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                        ws.priority === "must"
+                          ? "bg-rose-100 text-rose-800"
+                          : "bg-slate-200 text-slate-700"
+                      }`}
+                    >
+                      {ws.priority}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm text-slate-800">{ws.text}</p>
+                </div>
+
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-amber-800">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                  {ws.reason}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Printable 1-Page Cheat Sheet (visible on screen preview and cleanly formatted for print) */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="border-b border-slate-200 pb-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+            1-Page Interview Cheat Sheet
+          </p>
+          <h2 className="text-xl font-bold text-slate-900">
+            {kit.role.title} — {kit.source.company}
+          </h2>
+          <p className="text-xs text-slate-600">
+            {kit.role.seniority} · {kit.source.location} · {kit.schedule.days_available}-Day Plan
+          </p>
+        </div>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="print-break-inside-avoid">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+              Company Brief
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-700">
+              {kit.company_brief.summary}
+            </p>
+            {kit.company_brief.hiring_process && (
+              <p className="mt-2 text-xs text-slate-600">
+                <span className="font-semibold">Hiring Process:</span>{" "}
+                {kit.company_brief.hiring_process}
+              </p>
+            )}
+          </div>
+
+          <div className="print-break-inside-avoid">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+              Must-Have Checklist
+            </h3>
+            <ul className="mt-1 space-y-1 text-xs text-slate-700">
+              {kit.role.requirements
+                .filter((r) => r.priority === "must")
+                .map((r) => (
+                  <li key={r.id}>
+                    <span className="font-mono font-semibold text-slate-500">[{r.id}]</span>{" "}
+                    {r.text}
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="mt-4 print-break-inside-avoid">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+            Top Priority Questions
+          </h3>
+          <ol className="mt-1.5 space-y-1.5 text-xs text-slate-700">
+            {kit.questions.slice(0, 6).map((q) => (
+              <li key={q.id}>
+                <span className="font-semibold">
+                  [{q.category}] {q.prompt}
+                </span>
+                <span className="block text-slate-500">{q.answer_outline}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
