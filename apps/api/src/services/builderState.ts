@@ -4,7 +4,7 @@ import {
   type Kit,
   type QuestionCategory,
 } from "@trao/core";
-import type { KitBuilderMeta } from "../models/Kit.js";
+import type { KitBuilderMeta, MockAttemptEntry, StarStoryEntry } from "../models/Kit.js";
 
 /**
  * Initializes provenance metadata for a freshly generated kit.
@@ -43,6 +43,8 @@ export function buildInitialMeta(kit: Kit): KitBuilderMeta {
     questions,
     flashcards,
     practice: {},
+    storyBank: [],
+    mockAttempts: {},
   };
 }
 
@@ -123,6 +125,8 @@ export interface BuilderMutationInput {
   >;
   days_available?: number;
   reallocate_schedule?: boolean;
+  storyBank?: StarStoryEntry[];
+  playbook?: Kit["playbook"];
 }
 
 /**
@@ -300,6 +304,19 @@ export function applyBuilderMutations(
     }
   }
 
+  if (patch.storyBank) {
+    const validReqIds = new Set(nextKit.role.requirements.map((r) => r.id));
+    nextMeta.storyBank = patch.storyBank.map((s) => ({
+      ...s,
+      requirement_ids: s.requirement_ids.filter((id) => validReqIds.has(id)),
+      updatedAt: s.updatedAt || now,
+    }));
+  }
+
+  if (patch.playbook) {
+    nextKit.playbook = patch.playbook;
+  }
+
   if (patch.reallocate_schedule || typeof patch.days_available === "number") {
     const targetDays =
       typeof patch.days_available === "number"
@@ -313,6 +330,29 @@ export function applyBuilderMutations(
   }
 
   return { kit: nextKit, meta: nextMeta };
+}
+
+/**
+ * Records a text-based mock interview attempt and evaluation feedback for a question.
+ */
+export function recordMockAttempt(
+  meta: KitBuilderMeta | null,
+  kit: Kit,
+  questionId: string,
+  attempt: Omit<MockAttemptEntry, "id" | "createdAt">
+): { meta: KitBuilderMeta; entry: MockAttemptEntry } {
+  const nextMeta = meta ? structuredClone(meta) : buildInitialMeta(kit);
+  if (!nextMeta.mockAttempts) {
+    nextMeta.mockAttempts = {};
+  }
+  const existing = nextMeta.mockAttempts[questionId] ?? [];
+  const entry: MockAttemptEntry = {
+    ...attempt,
+    id: `m${existing.length + 1}_${Date.now()}`,
+    createdAt: new Date().toISOString(),
+  };
+  nextMeta.mockAttempts[questionId] = [entry, ...existing].slice(0, 10);
+  return { meta: nextMeta, entry };
 }
 
 /**

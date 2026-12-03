@@ -2,11 +2,16 @@ import { Router } from "express";
 import multer from "multer";
 import { z } from "zod";
 import {
+  buildMockEvaluationPrompt,
+  buildStoryFeedbackPrompt,
   computeSubmissionHash,
+  generatePlaybookSection,
   LlmGateway,
+  MockEvaluationOutputSchema,
   QuestionCategorySchema,
   regenerateCompanyBrief,
   regenerateQuestionCategory,
+  StoryFeedbackOutputSchema,
   validateKitIntegrity,
 } from "@trao/core";
 import { loadApiEnv } from "../config/env.js";
@@ -16,6 +21,7 @@ import {
   applyBuilderMutations,
   getPreservedQuestionIds,
   mergeMetaAfterCategoryRegen,
+  recordMockAttempt,
   updatePracticeProgress,
 } from "../services/builderState.js";
 import { enqueueKitGeneration, kitEventHub, type KitStreamEvent } from "../services/kitRunner.js";
@@ -78,12 +84,44 @@ const PatchKitSchema = z.object({
     .optional(),
   days_available: z.number().int().min(1).max(60).optional(),
   reallocate_schedule: z.boolean().optional(),
+  storyBank: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        title: z.string().min(1),
+        context: z.string(),
+        situation: z.string(),
+        task: z.string(),
+        action: z.string(),
+        result: z.string(),
+        requirement_ids: z.array(z.string()),
+        updatedAt: z.string(),
+      })
+    )
+    .optional(),
+  playbook: z.any().optional(),
 });
 
 const RegenerateSchema = z.object({
-  section: z.enum(["company_brief", "schedule", "questions"]),
+  section: z.enum(["company_brief", "schedule", "questions", "playbook"]),
   category: QuestionCategorySchema.optional(),
   forcePinnedBrief: z.boolean().optional(),
+});
+
+const MockEvaluateSchema = z.object({
+  questionId: z.string().min(1),
+  answer: z.string().trim().min(10, "Please write at least a brief answer (10+ characters).").max(8000),
+  followUpQuestion: z.string().optional(),
+  followUpAnswer: z.string().max(4000).optional(),
+});
+
+const StoryFeedbackSchema = z.object({
+  title: z.string().trim().min(2),
+  context: z.string().default(""),
+  situation: z.string().trim().min(5),
+  task: z.string().default(""),
+  action: z.string().trim().min(5),
+  result: z.string().default(""),
 });
 
 const PracticeSchema = z.object({
@@ -476,6 +514,13 @@ export function createKitsRouter(): Router {
         );
         doc.kit = updatedKit;
         doc.meta = updatedMeta;
+      } else if (section === "playbook") {
+        const playbook = await generatePlaybookSection({ kit: doc.kit, llm });
+        doc.kit = { ...doc.kit, playbook };
+        const validation = validateKitIntegrity(doc.kit);
+        if (!validation.valid) {
+          throw new Error(`KIT_INTEGRITY_ERROR: ${validation.errors.join("; ")}`);
+        }
       }
 
       doc.version = (doc.version ?? 1) + 1;
@@ -530,6 +575,135 @@ export function createKitsRouter(): Router {
     await doc.save();
 
     res.json({ practice: doc.meta.practice });
+  });
+
+  // Evaluate a written mock interview answer against the question rubric
+  router.post("/:id/mock-evaluate", async (req: AuthedRequest, res) => {
+    const parsed = MockEvaluateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: parsed.error.issues[0]?.message ?? "Invalid mock answer payload.",
+        },
+      });
+      return;
+    }
+
+    const doc = await KitModel.findOne({ _id: req.params.id, userId: req.user!.id });
+    if (!doc || !doc.kit) {
+      res.status(404).json({
+        error: { code: "NOT_FOUND", message: "Prep kit not found." },
+      });
+      return;
+    }
+
+    const question = doc.kit.questions.find((q) => q.id === parsed.data.questionId);
+    if (!question) {
+      res.status(404).json({
+        error: { code: "NOT_FOUND", message: "Question not found in this kit." },
+      });
+      return;
+    }
+
+    try {
+      const llm = new LlmGateway();
+      const { data: evaluation } = await llm.generateJson(
+        buildMockEvaluationPrompt({
+          roleTitle: doc.kit.role.title,
+          companyName: doc.kit.source.company,
+          companySummary: doc.kit.company_brief.summary,
+          question,
+          candidateAnswer: parsed.data.answer,
+          followUpQuestion: parsed.data.followUpQuestion,
+          followUpAnswer: parsed.data.followUpAnswer,
+        }),
+        MockEvaluationOutputSchema
+      );
+
+      const { meta: updatedMeta, entry } = recordMockAttempt(
+        doc.meta,
+        doc.kit,
+        question.id,
+        {
+          answer: parsed.data.answer,
+          followUpPrompt: parsed.data.followUpQuestion,
+          followUpAnswer: parsed.data.followUpAnswer,
+          score: evaluation.score,
+          verdict: evaluation.verdict,
+          strengths: evaluation.strengths,
+          gaps: evaluation.gaps,
+          nextFollowUp: evaluation.nextFollowUp,
+          modelTip: evaluation.modelTip,
+        }
+      );
+
+      doc.meta = updatedMeta;
+      doc.markModified("meta");
+      await doc.save();
+
+      res.json({
+        entry,
+        mockAttempts: doc.meta.mockAttempts ?? {},
+      });
+    } catch (err) {
+      res.status(502).json({
+        error: {
+          code: "MOCK_EVALUATION_FAILED",
+          message: err instanceof Error ? err.message : String(err),
+        },
+      });
+    }
+  });
+
+  // Critique a STAR story and suggest matching requirement IDs
+  router.post("/:id/stories/feedback", async (req: AuthedRequest, res) => {
+    const parsed = StoryFeedbackSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: parsed.error.issues[0]?.message ?? "Provide Situation and Action details.",
+        },
+      });
+      return;
+    }
+
+    const doc = await KitModel.findOne({ _id: req.params.id, userId: req.user!.id }).lean();
+    if (!doc || !doc.kit) {
+      res.status(404).json({
+        error: { code: "NOT_FOUND", message: "Prep kit not found." },
+      });
+      return;
+    }
+
+    try {
+      const llm = new LlmGateway();
+      const { data: feedback } = await llm.generateJson(
+        buildStoryFeedbackPrompt({
+          roleTitle: doc.kit.role.title,
+          requirements: doc.kit.role.requirements,
+          story: parsed.data,
+        }),
+        StoryFeedbackOutputSchema
+      );
+      const validReqIds = new Set(doc.kit.role.requirements.map((r) => r.id));
+      res.json({
+        feedback: {
+          ...feedback,
+          suggested_requirement_ids: feedback.suggested_requirement_ids.filter((rId) =>
+            validReqIds.has(rId)
+          ),
+        },
+      });
+    } catch (err) {
+      res.status(502).json({
+        error: {
+          code: "STORY_FEEDBACK_FAILED",
+          message: err instanceof Error ? err.message : String(err),
+        },
+      });
+    }
   });
 
   // Delete kit

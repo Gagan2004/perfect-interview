@@ -99,6 +99,14 @@ export function ScheduleSection({
               })}
             </div>
 
+            {day.study_tasks && day.study_tasks.length > 0 && (
+              <ul className="mt-3 list-disc space-y-1 pl-4 text-xs text-slate-600">
+                {day.study_tasks.map((task, idx) => (
+                  <li key={idx}>{task}</li>
+                ))}
+              </ul>
+            )}
+
             {expandedQ?.startsWith(`${day.day}-`) && (() => {
               const qId = expandedQ.slice(`${day.day}-`.length);
               const q = qMap.get(qId);

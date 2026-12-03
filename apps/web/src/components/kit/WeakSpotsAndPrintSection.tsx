@@ -92,6 +92,40 @@ export function WeakSpotsAndPrintSection({
           riskScore: req.priority === "must" ? 70 : 35,
         });
       }
+
+      // Factor Mock Coach scores if any attempts exist for questions covering this req
+      const linkedQIds = kit.questions
+        .filter((q) => q.requirement_ids.includes(req.id))
+        .map((q) => q.id);
+      const lowMock = linkedQIds.some((qId) => {
+        const latest = meta?.mockAttempts?.[qId]?.[0];
+        return latest && latest.score <= 2;
+      });
+      if (lowMock && !weakSpots.some((w) => w.reqId === req.id)) {
+        weakSpots.push({
+          reqId: req.id,
+          text: req.text,
+          priority: req.priority,
+          reason: "Mock Coach answer scored 2/5 or lower",
+          riskScore: req.priority === "must" ? 95 : 55,
+        });
+      }
+
+      // Check STAR Story coverage for behavioural must-haves
+      if (req.kind === "behavioural" && req.priority === "must") {
+        const hasStory = (meta?.storyBank ?? []).some((s) =>
+          s.requirement_ids.includes(req.id)
+        );
+        if (!hasStory && !weakSpots.some((w) => w.reqId === req.id)) {
+          weakSpots.push({
+            reqId: req.id,
+            text: req.text,
+            priority: req.priority,
+            reason: "No STAR story mapped in Story Bank yet",
+            riskScore: 65,
+          });
+        }
+      }
     }
 
     const readinessScore =
@@ -265,6 +299,21 @@ export function WeakSpotsAndPrintSection({
             ))}
           </ol>
         </div>
+
+        {kit.playbook && kit.playbook.questions_to_ask.length > 0 && (
+          <div className="mt-4 print-break-inside-avoid">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+              Questions to Ask the Interviewer
+            </h3>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-700">
+              {kit.playbook.questions_to_ask.slice(0, 4).map((qa, i) => (
+                <li key={i}>
+                  <span className="font-semibold">[{qa.target}]</span> {qa.question}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </section>
   );

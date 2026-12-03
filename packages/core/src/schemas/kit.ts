@@ -43,6 +43,15 @@ export const RoleSchema = z.object({
   requirements: z.array(RequirementSchema),
 });
 
+export const DrillTypeSchema = z.enum([
+  "conceptual",
+  "coding",
+  "debugging",
+  "architecture",
+  "case-scoping",
+  "behavioural",
+]);
+
 export const QuestionSchema = z.object({
   id: z.string().min(1),
   requirement_ids: z.array(z.string().min(1)),
@@ -50,13 +59,25 @@ export const QuestionSchema = z.object({
   prompt: z.string().min(1),
   answer_outline: z.string().min(1),
   difficulty: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  drill_type: DrillTypeSchema.optional(),
+  code_snippet: z.string().optional(),
+  rubric: z.array(z.string()).optional(),
+  follow_ups: z.array(z.string()).optional(),
 });
+
+export const FlashcardTypeSchema = z.enum([
+  "concept",
+  "tradeoff",
+  "company-fact",
+  "behavioral-cue",
+]);
 
 export const FlashcardSchema = z.object({
   id: z.string().min(1),
   front: z.string().min(1),
   back: z.string().min(1),
   requirement_ids: z.array(z.string().min(1)),
+  card_type: FlashcardTypeSchema.optional(),
 });
 
 export const ScheduleDaySchema = z.object({
@@ -64,6 +85,7 @@ export const ScheduleDaySchema = z.object({
   focus: z.string().min(1),
   question_ids: z.array(z.string().min(1)),
   minutes: z.number().int().nonnegative(),
+  study_tasks: z.array(z.string()).optional(),
 });
 
 export const ScheduleSchema = z.object({
@@ -76,6 +98,43 @@ export const CoverageSchema = z.object({
   passes: z.number().int().nonnegative(),
 });
 
+export const RoleArchetypeSchema = z.enum([
+  "swe",
+  "fde-solutions",
+  "ml-ai",
+  "product-eng",
+  "general",
+]);
+
+export const PlaybookSchema = z.object({
+  role_archetype: RoleArchetypeSchema,
+  interview_rounds: z.array(
+    z.object({
+      round: z.string().min(1),
+      format: z.string().min(1),
+      duration_minutes: z.number().int().positive(),
+      focus: z.string().min(1),
+      inferred: z.boolean(),
+    })
+  ),
+  questions_to_ask: z.array(
+    z.object({
+      question: z.string().min(1),
+      why_it_lands: z.string().min(1),
+      target: z.enum(["recruiter", "hiring-manager", "engineer"]),
+    })
+  ),
+  study_resources: z.array(
+    z.object({
+      topic: z.string().min(1),
+      requirement_ids: z.array(z.string().min(1)),
+      action: z.string().min(1),
+      resource_query: z.string().min(1),
+      official_docs_url: z.string().optional(),
+    })
+  ),
+});
+
 export const KitSchema = z.object({
   source: SourceSchema,
   company_brief: CompanyBriefSchema,
@@ -84,7 +143,13 @@ export const KitSchema = z.object({
   flashcards: z.array(FlashcardSchema),
   schedule: ScheduleSchema,
   coverage: CoverageSchema,
+  playbook: PlaybookSchema.optional(),
 });
+
+export type DrillType = z.infer<typeof DrillTypeSchema>;
+export type FlashcardType = z.infer<typeof FlashcardTypeSchema>;
+export type RoleArchetype = z.infer<typeof RoleArchetypeSchema>;
+export type Playbook = z.infer<typeof PlaybookSchema>;
 
 export type RequirementKind = z.infer<typeof RequirementKindSchema>;
 export type RequirementPriority = z.infer<typeof RequirementPrioritySchema>;
@@ -206,6 +271,16 @@ export function validateKitIntegrity(kit: unknown): KitValidationResult {
     for (const qId of day.question_ids) {
       if (!questionIds.has(qId)) {
         errors.push(`Schedule day ${day.day} references unknown question id: ${qId}`);
+      }
+    }
+  }
+
+  if (data.playbook) {
+    for (const res of data.playbook.study_resources) {
+      for (const rId of res.requirement_ids) {
+        if (!reqIds.has(rId)) {
+          errors.push(`Study resource "${res.topic}" references unknown requirement id: ${rId}`);
+        }
       }
     }
   }

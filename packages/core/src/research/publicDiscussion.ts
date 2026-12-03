@@ -100,18 +100,22 @@ export async function searchPublicDiscussions(
         const $ = cheerio.load(html);
         const companyRegex = new RegExp(`\\b${escapeRegex(cleanCompany)}\\b`, "i");
 
+        const seenUrls = new Set(items.map((it) => it.url));
         $(".result").each((_, el) => {
           if (items.length >= 5) return;
           const title = $(el).find(".result__title").text().replace(/\s+/g, " ").trim();
           const snippet = $(el).find(".result__snippet").text().replace(/\s+/g, " ").trim();
-          const href = $(el).find(".result__a").attr("href") || "";
-          if (!title || !snippet) return;
+          const rawHref = $(el).find(".result__a").attr("href") || "";
+          const cleanUrl = unwrapDuckDuckGoUrl(rawHref);
+          if (!title || !snippet || !cleanUrl) return;
           if (!companyRegex.test(`${title} ${snippet}`)) return;
+          if (seenUrls.has(cleanUrl)) return;
+          seenUrls.add(cleanUrl);
 
           items.push({
             source: "Web Search",
             title: title.slice(0, 140),
-            url: href,
+            url: cleanUrl,
             snippet: snippet.slice(0, 420),
           });
         });
@@ -153,4 +157,31 @@ function stripHtml(html: string): string {
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Unwraps DuckDuckGo HTML redirect URLs (e.g. `//duckduckgo.com/l/?uddg=https%3A...`)
+ * into clean https/http destination URLs, stripping tracking parameters.
+ */
+export function unwrapDuckDuckGoUrl(rawHref: string): string {
+  const trimmed = rawHref.trim();
+  if (!trimmed) return "";
+  try {
+    const normalized = trimmed.startsWith("//") ? `https:${trimmed}` : trimmed;
+    const parsed = new URL(normalized, "https://duckduckgo.com");
+    if (parsed.hostname.includes("duckduckgo.com") && parsed.searchParams.has("uddg")) {
+      const target = parsed.searchParams.get("uddg") ?? "";
+      const targetUrl = new URL(target);
+      if (targetUrl.protocol === "http:" || targetUrl.protocol === "https:") {
+        return targetUrl.toString();
+      }
+      return "";
+    }
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return "";
+  } catch {
+    return "";
+  }
 }

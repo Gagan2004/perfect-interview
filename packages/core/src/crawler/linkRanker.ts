@@ -17,9 +17,9 @@ const HIRING_KEYWORDS: Array<[RegExp, number, string]> = [
 ];
 
 const ENGINEERING_KEYWORDS: Array<[RegExp, number, string]> = [
-  [/\b(engineering|tech|developers|architecture|platform|tech-blog|eng-blog)\b/i, 22, "engineering"],
+  [/\b(engineering|tech|developers|architecture|platform|tech-blog|eng-blog|docs|documentation)\b/i, 24, "engineering"],
   [/\b(culture|values|principles|team|how-we-work|life-at)\b/i, 20, "culture"],
-  [/\b(blog|news|stories)\b/i, 10, "blog"],
+  [/\b(case-studies|case-study|blog|news|stories)\b/i, 14, "blog"],
 ];
 
 const COMPANY_KEYWORDS: Array<[RegExp, number, string]> = [

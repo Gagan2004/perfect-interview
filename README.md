@@ -109,12 +109,12 @@ npm run typecheck
 1. **JD Extraction (`extractRoleAndRequirements`)**: Extracts role title, seniority, location, responsibilities, and `must`/`nice` requirements (`r1..rn`) strictly from the pasted JD. If the JD is a 2-line stub, sets `thin_jd: true` and refuses to invent unstated requirements.
 2. **Site Crawl & Link Ranking (`crawlCompanySite`)**: Discovers company overview and hiring process pages.
 3. **Public Discussion Lookup (`searchPublicDiscussions`)**: Collects external interview signals or records none found.
-4. **Company Brief Synthesis (`synthesizeCompanyBrief`)**: Produces `company_brief` grounded strictly in retrieved pages and discussions, explicitly stating gaps if unreachable or missing.
-5. **Category-Specific Question Generation**: Dispatches **separate LLM calls per category** (`technical`, `behavioural`, `system-design`, `company-fit`), tailored by seniority and discovered hiring context.
+4. **Company Brief Synthesis (`synthesizeCompanyBrief`)**: Produces `company_brief` grounded strictly in retrieved pages and discussions, explicitly stating gaps if unreachable or missing, and enriches `source.location` when career pages specify it.
+5. **Category-Specific Question Generation**: Detects role archetype (`fde-solutions`, `swe`, `ml-ai`, `product-eng`, `general`) and dispatches **separate LLM calls per category** (`technical`, `behavioural`, `system-design`, `company-fit`), passing prior category prompts (`existingPromptsToAvoid`) to prevent duplication and generating coding/debugging drills (`code_snippet`), grading rubrics (`rubric`), and follow-up probes (`follow_ups`).
 6. **Deterministic Coverage Check + Repair Loop (`analyzeCoverage`)**: Pure TypeScript code checks `role.requirements` against `questions[*].requirement_ids`. Up to `MAX_PASSES = 3` targeted repair passes generate missing questions for uncovered IDs (`must` prioritized, then `nice`).
    - *Why max 3 passes?* Pass 1 checks the initial draft; Pass 2 closes gaps found across categories; Pass 3 acts as a safety net for any stubborn `must` IDs without risking unbounded free-tier token exhaustion.
-7. **Flashcard Generation**: Generates active-recall cards linked to extracted requirement IDs.
-8. **Deterministic Schedule Allocation (`allocateSchedule`)**: Pure arithmetic allocator (zero LLM).
+7. **Active-Recall Flashcards & Role Playbook**: Generates non-duplicate flashcards (`concept`, `tradeoff`, `company-fact`, `behavioral-cue`) plus a single-call `playbook` (interview rounds, curated study resources, and grounded questions to ask interviewers).
+8. **Deterministic Schedule Allocation (`allocateSchedule`)**: Pure arithmetic allocator (zero LLM) producing balanced daily `question_ids`, `study_tasks`, and integer `minutes`.
 9. **Integrity Validation (`validateKitIntegrity`)**: Zod + referential integrity check before persistence or output.
 
 ---
@@ -128,7 +128,9 @@ meta: {
   companyBrief: { origin: "generated" | "user", edited: boolean, pinned: boolean, updatedAt },
   questions:    Record<questionId,  { origin: "generated" | "user", edited: boolean, pinned: boolean, order, updatedAt }>,
   flashcards:   Record<flashcardId, { origin: "generated" | "user", edited: boolean, pinned: boolean, order, updatedAt }>,
-  practice:     Record<flashcardId, { confidence: 1 | 2 | 3, attempts, lastPracticedAt, nextDueAt }>
+  practice:     Record<flashcardId, { confidence: 1 | 2 | 3, attempts, lastPracticedAt, nextDueAt }>,
+  storyBank:    Array<{ id, title, context, situation, task, action, result, requirement_ids, updatedAt }>,
+  mockAttempts: Record<questionId,  Array<{ score, verdict, strengths, gaps, nextFollowUp, modelTip }>>
 }
 ```
 
@@ -156,11 +158,13 @@ Flashcards are sorted for the next session by a confidence-weighted spaced-repet
 
 ---
 
-## Creative Feature: Weak Spots & Readiness Report + 1-Page Cheat Sheet
+## Creative & Practical Interview Features
 
-Candidates often waste prep time reviewing topics they already know while missing unpracticed `must`-have requirements.
-- **Weak Spots & Readiness Report**: Deterministically combines requirement priority (`must` weighted 2× `nice`), question coverage, and flashcard confidence scores into a **Readiness Score (0–100%)** and ranked weak spots list, with a one-click **"Drill Weak Spots"** button that launches Practice Mode filtered to high-risk cards.
-- **Printable 1-Page Cheat Sheet**: Dedicated `@media print` view condensing the company brief, must-have checklist, and top-priority Q&As for last-minute review.
+Candidates need more than static Q&As to pass real-world loops:
+- **Interactive Text Mock Coach (`POST /api/kits/:id/mock-evaluate`)**: Write timed responses (prose, STAR bullets, or code fixes) and receive 1–5 rubric scoring, strengths/gaps, and a dynamic **Turn-2 interviewer follow-up probe**.
+- **STAR Story Bank + Coverage Matrix**: Draft 3–5 personal project stories, map them to `role.requirements`, see unmapped `must` gaps, and run AI specificity critiques (`POST /api/kits/:id/stories/feedback`).
+- **Role-Specific Playbook**: Tailored loop rounds (verified vs inferred), actionable study resources, and grounded "Questions to Ask Interviewers".
+- **Weak Spots & Readiness Report + 1-Page Cheat Sheet**: Combines requirement priority (`must` weighted 2× `nice`), question coverage, flashcard confidence, Mock Coach scores, and STAR story coverage into a **Readiness Score (0–100%)** and printable `@media print` cheat sheet.
 
 ---
 

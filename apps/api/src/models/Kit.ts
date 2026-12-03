@@ -18,6 +18,32 @@ export interface PracticeEntry {
   nextDueAt: string;
 }
 
+export interface StarStoryEntry {
+  id: string;
+  title: string;
+  context: string;
+  situation: string;
+  task: string;
+  action: string;
+  result: string;
+  requirement_ids: string[];
+  updatedAt: string;
+}
+
+export interface MockAttemptEntry {
+  id: string;
+  answer: string;
+  followUpPrompt?: string;
+  followUpAnswer?: string;
+  score: 1 | 2 | 3 | 4 | 5;
+  verdict: "Strong Hire Signal" | "Needs Depth" | "Missing Key Signal";
+  strengths: string[];
+  gaps: string[];
+  nextFollowUp: string;
+  modelTip: string;
+  createdAt: string;
+}
+
 export interface KitBuilderMeta {
   companyBrief: {
     origin: ItemOrigin;
@@ -28,6 +54,8 @@ export interface KitBuilderMeta {
   questions: Record<string, ItemProvenance>;
   flashcards: Record<string, ItemProvenance>;
   practice: Record<string, PracticeEntry>;
+  storyBank?: StarStoryEntry[];
+  mockAttempts?: Record<string, MockAttemptEntry[]>;
 }
 
 export interface ProgressHistoryEntry {

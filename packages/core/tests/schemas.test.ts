@@ -86,4 +86,46 @@ describe("validateKitIntegrity", () => {
     expect(res.valid).toBe(false);
     expect(res.errors.some((e) => e.includes("r404"))).toBe(true);
   });
+
+  it("validates optional playbook & extended question fields while rejecting broken study_resource refs", () => {
+    const kit = makeValidKit();
+    kit.questions[0].drill_type = "debugging";
+    kit.questions[0].code_snippet = "const x: any = 1;";
+    kit.questions[0].rubric = ["Handles null checks"];
+    kit.questions[0].follow_ups = ["What about runtime validation?"];
+    kit.playbook = {
+      role_archetype: "swe",
+      interview_rounds: [
+        {
+          round: "Coding",
+          format: "Pair programming",
+          duration_minutes: 45,
+          focus: "TypeScript",
+          inferred: true,
+        },
+      ],
+      questions_to_ask: [
+        {
+          question: "How do you deploy safely?",
+          why_it_lands: "Reliability focus",
+          target: "engineer",
+        },
+      ],
+      study_resources: [
+        {
+          topic: "TS Narrowing",
+          requirement_ids: ["r1"],
+          action: "Write discriminated union guards",
+          resource_query: "typescript discriminated unions",
+        },
+      ],
+    };
+
+    expect(validateKitIntegrity(kit).valid).toBe(true);
+
+    kit.playbook.study_resources[0].requirement_ids.push("r999");
+    const bad = validateKitIntegrity(kit);
+    expect(bad.valid).toBe(false);
+    expect(bad.errors.some((e) => e.includes("r999"))).toBe(true);
+  });
 });

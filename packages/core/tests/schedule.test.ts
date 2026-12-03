@@ -58,6 +58,8 @@ describe("allocateSchedule", () => {
       expect(day.minutes).toBeGreaterThan(0);
       expect(day.focus.length).toBeGreaterThan(0);
       expect(day.question_ids.length).toBeGreaterThan(0);
+      expect(Array.isArray(day.study_tasks)).toBe(true);
+      expect((day.study_tasks ?? []).length).toBeGreaterThan(0);
       for (const qId of day.question_ids) scheduledQIds.add(qId);
     }
 

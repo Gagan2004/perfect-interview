@@ -84,7 +84,7 @@ describe("generateInterviewKit multi-pass coverage & edge cases", () => {
             : {
                 company: "Acme",
                 role: "Senior Backend Engineer",
-                location: "Remote",
+                location: "Not specified",
                 seniority: "Senior",
                 responsibilities: ["Design APIs", "Mentor engineers"],
                 thin_jd: false,
@@ -108,6 +108,7 @@ describe("generateInterviewKit multi-pass coverage & edge cases", () => {
             what_they_do: "Developer telemetry and analytics platform.",
             hiring_process: "Take-home project followed by system design.",
             public_discussion: "No public interview discussions were found for this company.",
+            discovered_location: thin ? "" : "Bangalore (on-site)",
           };
           return {
             data: schema.parse(payload),
@@ -162,7 +163,42 @@ describe("generateInterviewKit multi-pass coverage & edge cases", () => {
           };
         }
 
-        // 5. Flashcards
+        // 5. Playbook
+        if (message.user.includes('type="company_playbook_context"')) {
+          const pbPayload = {
+            role_archetype: "swe",
+            interview_rounds: [
+              {
+                round: "Technical Deep Dive",
+                format: "Live coding & architecture",
+                duration_minutes: 60,
+                focus: "Node.js & PostgreSQL",
+                inferred: false,
+              },
+            ],
+            questions_to_ask: [
+              {
+                question: "How do you validate telemetry schema changes safely?",
+                why_it_lands: "Shows production reliability mindset.",
+                target: "engineer",
+              },
+            ],
+            study_resources: [
+              {
+                topic: "PostgreSQL Indexing",
+                requirement_ids: ["r1"],
+                action: "Benchmark composite vs partial indexes on 100k rows.",
+                resource_query: "postgresql partial index vs composite index",
+              },
+            ],
+          };
+          return {
+            data: schema.parse(pbPayload),
+            meta: { provider: "gemini", model: "mock", attempts: 1 },
+          };
+        }
+
+        // 6. Flashcards
         const fcPayload = {
           flashcards: [
             {
@@ -180,15 +216,27 @@ describe("generateInterviewKit multi-pass coverage & edge cases", () => {
     } as unknown as LlmGateway;
   }
 
-  it("closes uncovered requirements in a genuine second pass", async () => {
+  it("closes uncovered requirements in a genuine second pass, enriches location, and avoids cross-category duplication", async () => {
+    const seenPromptsAvoidCounts: number[] = [];
+    const baseLlm = createMockLlm(false);
+    const spyLlm = {
+      async generateJson<T>(message: LlmMessage, schema: z.ZodType<T>) {
+        if (message.user.includes("Requirements to cover in this category")) {
+          const matches = message.system.match(/Sample .*? question covering r1\./g) ?? [];
+          seenPromptsAvoidCounts.push(matches.length);
+        }
+        return baseLlm.generateJson(message, schema);
+      },
+    } as unknown as LlmGateway;
+
     const out = await generateInterviewKit(
       {
-        jd: "Senior Backend Engineer\nMust have Node.js, Distributed PostgreSQL, and mentoring.",
+        jd: "Senior Backend Engineer\nLocation: Not specified\nMust have Node.js, Distributed PostgreSQL, and mentoring.",
         company_url: baseUrl,
         days: 5,
       },
       {
-        llm: createMockLlm(false),
+        llm: spyLlm,
         allowPrivateHosts: true,
         cachedDiscussion: { found: false, items: [], warnings: [] },
       }
@@ -197,6 +245,9 @@ describe("generateInterviewKit multi-pass coverage & edge cases", () => {
     expect(out.kit.coverage.passes).toBe(2);
     expect(out.kit.coverage.uncovered_requirement_ids).toEqual([]);
     expect(out.kit.source.pages_used.some((u) => u.endsWith("/hiring"))).toBe(true);
+    expect(out.kit.source.location).toBe("Bangalore (on-site)");
+    expect(out.kit.playbook?.interview_rounds).toHaveLength(1);
+    expect(seenPromptsAvoidCounts[seenPromptsAvoidCounts.length - 1]).toBeGreaterThan(0);
     expect(out.kit.schedule.days).toHaveLength(5);
   });
 

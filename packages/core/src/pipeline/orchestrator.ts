@@ -8,9 +8,11 @@ import {
 import {
   type Flashcard,
   type Kit,
+  type Playbook,
   type Question,
   type QuestionCategory,
   type Requirement,
+  type RoleArchetype,
   validateKitIntegrity,
 } from "../schemas/kit.js";
 import { analyzeCoverage } from "./coverage.js";
@@ -20,8 +22,10 @@ import {
   buildCoverageGapPrompt,
   buildFlashcardsPrompt,
   buildJdExtractionPrompt,
+  buildPlaybookPrompt,
   ExtractedRoleSchema,
   GeneratedFlashcardsSchema,
+  GeneratedPlaybookSchema,
   GeneratedQuestionBatchSchema,
   SynthesizedBriefSchema,
 } from "./prompts.js";
@@ -226,6 +230,14 @@ export async function generateInterviewKit(
   const verifiedCompanyName =
     extractedRole.company || briefData.company_name || inferCompanyFromUrl(input.company_url) || "Unknown Company";
 
+  const resolvedLocation =
+    extractedRole.location &&
+    extractedRole.location.toLowerCase() !== "not specified"
+      ? extractedRole.location
+      : briefData.discovered_location?.trim() || "Not specified";
+
+  const roleArchetype = inferRoleArchetype(extractedRole.role, jdText);
+
   const briefSources = [
     ...new Set([
       ...crawlResult.pagesUsed,
@@ -258,11 +270,14 @@ export async function generateInterviewKit(
         category: bucket.category,
         roleTitle: extractedRole.role || "Role",
         seniority: extractedRole.seniority || "Not specified",
+        roleArchetype,
         requirements: bucket.reqs,
         companySummary: briefData.summary,
+        whatTheyDo: briefData.what_they_do,
         hiringProcess: briefData.hiring_process,
         publicDiscussion: briefData.public_discussion,
         thinJd: extractedRole.thin_jd,
+        existingPromptsToAvoid: allQuestions.map((q) => q.prompt),
       }),
       GeneratedQuestionBatchSchema
     );
@@ -275,6 +290,10 @@ export async function generateInterviewKit(
         prompt: q.prompt.trim(),
         answer_outline: q.answer_outline.trim(),
         difficulty: q.difficulty,
+        ...(q.drill_type ? { drill_type: q.drill_type } : {}),
+        ...(q.code_snippet ? { code_snippet: q.code_snippet.trim() } : {}),
+        ...(q.rubric && q.rubric.length > 0 ? { rubric: q.rubric } : {}),
+        ...(q.follow_ups && q.follow_ups.length > 0 ? { follow_ups: q.follow_ups } : {}),
       });
     }
   }
@@ -320,6 +339,10 @@ export async function generateInterviewKit(
         prompt: q.prompt.trim(),
         answer_outline: q.answer_outline.trim(),
         difficulty: q.difficulty,
+        ...(q.drill_type ? { drill_type: q.drill_type } : {}),
+        ...(q.code_snippet ? { code_snippet: q.code_snippet.trim() } : {}),
+        ...(q.rubric && q.rubric.length > 0 ? { rubric: q.rubric } : {}),
+        ...(q.follow_ups && q.follow_ups.length > 0 ? { follow_ups: q.follow_ups } : {}),
       });
     }
 
@@ -359,7 +382,41 @@ export async function generateInterviewKit(
     front: fc.front.trim(),
     back: fc.back.trim(),
     requirement_ids: filterValidReqIds(fc.requirement_ids, validReqIds, fallbackReqId),
+    ...(fc.card_type ? { card_type: fc.card_type } : {}),
   }));
+
+  // Step 7b: Role Playbook & Study Resources (non-fatal enrichment)
+  let playbook: Playbook | undefined;
+  try {
+    emit({
+      stage: "generating_flashcards",
+      percent: 91,
+      message: "Building interview playbook, rounds, and study resources...",
+    });
+    const { data: pb } = await llm.generateJson(
+      buildPlaybookPrompt({
+        roleTitle: extractedRole.role || "Role",
+        seniority: extractedRole.seniority || "Not specified",
+        roleArchetype,
+        companyName: verifiedCompanyName,
+        companySummary: briefData.summary,
+        whatTheyDo: briefData.what_they_do,
+        hiringProcess: briefData.hiring_process,
+        sources: briefSources,
+        requirements: normalizedReqs,
+      }),
+      GeneratedPlaybookSchema
+    );
+    playbook = {
+      ...pb,
+      study_resources: pb.study_resources.map((sr) => ({
+        ...sr,
+        requirement_ids: filterValidReqIds(sr.requirement_ids, validReqIds, fallbackReqId),
+      })),
+    };
+  } catch {
+    warnings.push("Role playbook generation skipped due to provider response variance.");
+  }
 
   // Step 8: Deterministic Schedule Allocation
   emit({
@@ -375,7 +432,7 @@ export async function generateInterviewKit(
       company: verifiedCompanyName,
       company_url: input.company_url,
       role: extractedRole.role || "Not specified",
-      location: extractedRole.location || "Not specified",
+      location: resolvedLocation,
       jd_chars: input.jd.length,
       researched_at: new Date().toISOString(),
       pages_used: crawlResult.pagesUsed,
@@ -402,6 +459,7 @@ export async function generateInterviewKit(
       uncovered_requirement_ids: coverageAnalysis.uncoveredRequirementIds,
       passes,
     },
+    ...(playbook ? { playbook } : {}),
   };
 
   emit({
@@ -461,17 +519,29 @@ export async function regenerateQuestionCategory(
 
   const targetReqs = selectRequirementsForCategory(allReqs, category);
 
+  const roleArchetype =
+    kit.playbook?.role_archetype ??
+    inferRoleArchetype(
+      kit.role.title,
+      `${kit.role.responsibilities.join(" ")} ${kit.company_brief.summary}`
+    );
+
   const { data: qBatch } = await llm.generateJson(
     buildCategoryQuestionsPrompt({
       category,
       roleTitle: kit.role.title,
       seniority: kit.role.seniority,
+      roleArchetype,
       requirements: targetReqs,
       companySummary: kit.company_brief.summary,
+      whatTheyDo: kit.company_brief.what_they_do,
       hiringProcess: kit.company_brief.hiring_process ?? "",
       publicDiscussion: kit.company_brief.public_discussion ?? "",
       thinJd: Boolean(kit.source.thin_jd),
-      existingPromptsToAvoid: keptInTargetCategory.map((q) => q.prompt),
+      existingPromptsToAvoid: [
+        ...keptFromOtherCategories.map((q) => q.prompt),
+        ...keptInTargetCategory.map((q) => q.prompt),
+      ],
     }),
     GeneratedQuestionBatchSchema
   );
@@ -488,6 +558,10 @@ export async function regenerateQuestionCategory(
     prompt: q.prompt.trim(),
     answer_outline: q.answer_outline.trim(),
     difficulty: q.difficulty,
+    ...(q.drill_type ? { drill_type: q.drill_type } : {}),
+    ...(q.code_snippet ? { code_snippet: q.code_snippet.trim() } : {}),
+    ...(q.rubric && q.rubric.length > 0 ? { rubric: q.rubric } : {}),
+    ...(q.follow_ups && q.follow_ups.length > 0 ? { follow_ups: q.follow_ups } : {}),
   }));
 
   const mergedQuestions = [
@@ -575,6 +649,64 @@ export async function regenerateCompanyBrief(params: {
       hiring_process: briefData.hiring_process.trim(),
       public_discussion: briefData.public_discussion.trim(),
     },
+  };
+}
+
+function inferRoleArchetype(roleTitle: string, jdText: string): RoleArchetype {
+  const combined = `${roleTitle}\n${jdText.slice(0, 1200)}`.toLowerCase();
+  if (/\b(forward deployed|fde|solutions engineer|customer engineer|deployment engineer)\b/.test(combined)) {
+    return "fde-solutions";
+  }
+  if (/\b(ml engineer|machine learning|ai engineer|llm engineer|applied scientist)\b/.test(combined)) {
+    return "ml-ai";
+  }
+  if (/\b(product engineer)\b/.test(combined)) {
+    return "product-eng";
+  }
+  if (/\b(software engineer|backend|frontend|full-?stack|developer|swe|sde)\b/.test(combined)) {
+    return "swe";
+  }
+  return "general";
+}
+
+/**
+ * Generates or refreshes the role Playbook section on an existing kit without
+ * modifying questions, flashcards, or user edits.
+ */
+export async function generatePlaybookSection(params: {
+  kit: Kit;
+  llm?: LlmGateway;
+}): Promise<Playbook> {
+  const { kit } = params;
+  const llm = params.llm ?? new LlmGateway();
+  const validReqIds = new Set(kit.role.requirements.map((r) => r.id));
+  const fallbackReqId = kit.role.requirements[0]?.id ?? "r1";
+  const roleArchetype = inferRoleArchetype(
+    kit.role.title,
+    `${kit.role.responsibilities.join(" ")} ${kit.company_brief.summary}`
+  );
+
+  const { data: pb } = await llm.generateJson(
+    buildPlaybookPrompt({
+      roleTitle: kit.role.title,
+      seniority: kit.role.seniority,
+      roleArchetype,
+      companyName: kit.source.company,
+      companySummary: kit.company_brief.summary,
+      whatTheyDo: kit.company_brief.what_they_do,
+      hiringProcess: kit.company_brief.hiring_process ?? "",
+      sources: kit.company_brief.sources,
+      requirements: kit.role.requirements,
+    }),
+    GeneratedPlaybookSchema
+  );
+
+  return {
+    ...pb,
+    study_resources: pb.study_resources.map((sr) => ({
+      ...sr,
+      requirement_ids: filterValidReqIds(sr.requirement_ids, validReqIds, fallbackReqId),
+    })),
   };
 }
 

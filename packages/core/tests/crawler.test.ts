@@ -1,6 +1,7 @@
 import http from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { crawlCompanySite } from "../src/crawler/siteCrawler.js";
+import { unwrapDuckDuckGoUrl } from "../src/research/publicDiscussion.js";
 import { validateExternalUrl } from "../src/security/urlGuard.js";
 
 describe("URL SSRF guard", () => {
@@ -80,5 +81,17 @@ describe("crawlCompanySite", () => {
     expect(result.pagesUsed.some((u) => u.endsWith("/acme/about"))).toBe(true);
     expect(result.pagesUsed.some((u) => u.includes("private-careers"))).toBe(false);
     expect(result.warnings.some((w) => w.includes("404") || w.includes("missing-page"))).toBe(true);
+  });
+});
+
+describe("unwrapDuckDuckGoUrl", () => {
+  it("unwraps protocol-relative DuckDuckGo uddg redirect links into clean URLs", () => {
+    const raw =
+      "//duckduckgo.com/l/?uddg=https%3A%2F%2Fdocs.qwikbuild.com%2F&rut=2b12d4b151c826a4376ef731f6fa7cc8";
+    expect(unwrapDuckDuckGoUrl(raw)).toBe("https://docs.qwikbuild.com/");
+    expect(unwrapDuckDuckGoUrl("https://qwikbuild.com/about")).toBe(
+      "https://qwikbuild.com/about"
+    );
+    expect(unwrapDuckDuckGoUrl("javascript:alert(1)")).toBe("");
   });
 });

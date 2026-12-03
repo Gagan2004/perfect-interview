@@ -5,24 +5,31 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  BookMarked,
   BookOpen,
   Calendar,
   Check,
+  Compass,
   Flame,
   GraduationCap,
   Layers,
   ListChecks,
   Loader2,
   MessageSquare,
+  MessageSquareCode,
+  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthContext";
 import { CompanyBriefSection } from "@/components/kit/CompanyBriefSection";
 import { FlashcardsSection } from "@/components/kit/FlashcardsSection";
 import { LiveProgressPanel } from "@/components/kit/LiveProgressPanel";
+import { MockInterviewSection } from "@/components/kit/MockInterviewSection";
+import { PlaybookSection } from "@/components/kit/PlaybookSection";
 import { PracticeModeSection } from "@/components/kit/PracticeModeSection";
 import { QuestionBankSection } from "@/components/kit/QuestionBankSection";
 import { RoleRequirementsSection } from "@/components/kit/RoleRequirementsSection";
 import { ScheduleSection } from "@/components/kit/ScheduleSection";
+import { StoryBankSection, type StoryFeedbackResponse } from "@/components/kit/StoryBankSection";
 import { WeakSpotsAndPrintSection } from "@/components/kit/WeakSpotsAndPrintSection";
 import { apiFetch, ApiError } from "@/lib/api";
 import type {
@@ -30,14 +37,19 @@ import type {
   KitBuilderMeta,
   KitData,
   KitDocument,
+  MockAttemptEntry,
   Question,
   QuestionCategory,
+  StarStoryEntry,
 } from "@/lib/types";
 
 type ActiveTab =
   | "brief"
+  | "playbook"
   | "requirements"
   | "questions"
+  | "mock"
+  | "stories"
   | "flashcards"
   | "schedule"
   | "practice"
@@ -45,11 +57,14 @@ type ActiveTab =
 
 const TABS: Array<{ id: ActiveTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
   { id: "brief", label: "Company Brief", icon: BookOpen },
+  { id: "playbook", label: "Role Playbook", icon: Compass },
   { id: "requirements", label: "Role & Coverage", icon: ListChecks },
   { id: "questions", label: "Question Bank", icon: MessageSquare },
+  { id: "mock", label: "Mock Coach", icon: MessageSquareCode },
+  { id: "stories", label: "STAR Stories", icon: BookMarked },
   { id: "flashcards", label: "Flashcards", icon: Layers },
   { id: "schedule", label: "Schedule", icon: Calendar },
-  { id: "practice", label: "Practice Mode", icon: GraduationCap },
+  { id: "practice", label: "Flashcard Drill", icon: GraduationCap },
   { id: "readiness", label: "Weak Spots & Print", icon: Flame },
 ];
 
@@ -67,6 +82,8 @@ export default function KitWorkspacePage() {
   const [regeneratingBrief, setRegeneratingBrief] = useState(false);
   const [regeneratingCat, setRegeneratingCat] = useState<QuestionCategory | null>(null);
   const [regeneratingSched, setRegeneratingSched] = useState(false);
+  const [regeneratingPlaybook, setRegeneratingPlaybook] = useState(false);
+  const [selectedMockQId, setSelectedMockQId] = useState<string | null>(null);
   const [weakSpotsOnly, setWeakSpotsOnly] = useState(false);
 
   const pendingPatchRef = useRef<Record<string, unknown>>({});
@@ -390,6 +407,70 @@ export default function KitWorkspacePage() {
     }));
   };
 
+  const handleGeneratePlaybook = async () => {
+    await flushPatch();
+    setRegeneratingPlaybook(true);
+    setSaveError(null);
+    try {
+      const res = await apiFetch<{ kitDoc: KitDocument }>(`/api/kits/${id}/regenerate`, {
+        method: "POST",
+        body: JSON.stringify({ section: "playbook" }),
+      });
+      setKitDoc(res.kitDoc);
+      setSaveState("saved");
+    } catch (err) {
+      setSaveError(err instanceof ApiError ? err.message : "Failed to generate playbook.");
+    } finally {
+      setRegeneratingPlaybook(false);
+    }
+  };
+
+  const handleSubmitMockAnswer = async (payload: {
+    questionId: string;
+    answer: string;
+    followUpQuestion?: string;
+    followUpAnswer?: string;
+  }): Promise<MockAttemptEntry> => {
+    const res = await apiFetch<{
+      entry: MockAttemptEntry;
+      mockAttempts: Record<string, MockAttemptEntry[]>;
+    }>(`/api/kits/${id}/mock-evaluate`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    updateLocalKit((prev, prevMeta) => ({
+      kit: prev,
+      meta: prevMeta ? { ...prevMeta, mockAttempts: res.mockAttempts } : null,
+    }));
+    return res.entry;
+  };
+
+  const handleChangeStories = (stories: StarStoryEntry[]) => {
+    updateLocalKit((prev, prevMeta) => ({
+      kit: prev,
+      meta: prevMeta ? { ...prevMeta, storyBank: stories } : null,
+    }));
+    schedulePatch({ storyBank: stories });
+  };
+
+  const handleCritiqueStory = async (story: {
+    title: string;
+    context: string;
+    situation: string;
+    task: string;
+    action: string;
+    result: string;
+  }): Promise<StoryFeedbackResponse> => {
+    const res = await apiFetch<{ feedback: StoryFeedbackResponse }>(
+      `/api/kits/${id}/stories/feedback`,
+      {
+        method: "POST",
+        body: JSON.stringify(story),
+      }
+    );
+    return res.feedback;
+  };
+
   return (
     <div className="space-y-6">
       <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -454,6 +535,31 @@ export default function KitWorkspacePage() {
         })}
       </nav>
 
+      {!kit.playbook && (
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 shrink-0 text-indigo-600" />
+            <span>
+              Want expected interview rounds, curated study resources, and smart questions to ask
+              the interviewer?
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={regeneratingPlaybook}
+            onClick={() => void handleGeneratePlaybook()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {regeneratingPlaybook ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5" />
+            )}
+            Generate Role Playbook
+          </button>
+        </div>
+      )}
+
       {activeTab === "brief" && (
         <CompanyBriefSection
           kit={kit}
@@ -463,6 +569,14 @@ export default function KitWorkspacePage() {
           onUpdateBrief={handleUpdateBrief}
           onTogglePin={handleToggleBriefPin}
           onRegenerate={() => void handleRegenerateBrief()}
+        />
+      )}
+
+      {activeTab === "playbook" && (
+        <PlaybookSection
+          kit={kit}
+          regenerating={regeneratingPlaybook}
+          onGeneratePlaybook={() => void handleGeneratePlaybook()}
         />
       )}
 
@@ -476,6 +590,29 @@ export default function KitWorkspacePage() {
           onChangeQuestions={handleChangeQuestions}
           onTogglePin={handleToggleQuestionPin}
           onRegenerateCategory={(cat) => void handleRegenerateCategory(cat)}
+          onPracticeInMockCoach={(qId) => {
+            setSelectedMockQId(qId);
+            setActiveTab("mock");
+          }}
+        />
+      )}
+
+      {activeTab === "mock" && (
+        <MockInterviewSection
+          kit={kit}
+          meta={meta}
+          selectedQuestionId={selectedMockQId}
+          onSelectQuestion={setSelectedMockQId}
+          onSubmitAnswer={handleSubmitMockAnswer}
+        />
+      )}
+
+      {activeTab === "stories" && (
+        <StoryBankSection
+          kit={kit}
+          meta={meta}
+          onChangeStories={handleChangeStories}
+          onCritiqueStory={handleCritiqueStory}
         />
       )}
 

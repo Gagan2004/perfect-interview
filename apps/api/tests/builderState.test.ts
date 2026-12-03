@@ -5,6 +5,7 @@ import {
   buildInitialMeta,
   getPreservedQuestionIds,
   mergeMetaAfterCategoryRegen,
+  recordMockAttempt,
   updatePracticeProgress,
 } from "../src/services/builderState.js";
 import { z } from "zod";
@@ -163,5 +164,41 @@ describe("Builder provenance & section regeneration", () => {
     expect(Date.parse(low.practice.f1.nextDueAt)).toBeLessThan(
       Date.parse(high.practice.f1.nextDueAt)
     );
+  });
+
+  it("persists STAR storyBank entries (filtering unknown reqs) and records mockAttempts", () => {
+    const kit = sampleKit();
+    const meta = buildInitialMeta(kit);
+
+    const withStory = applyBuilderMutations(kit, meta, {
+      storyBank: [
+        {
+          id: "s1",
+          title: "Migrated dashboard state",
+          context: "Acme Intern",
+          situation: "Slow page reloads",
+          task: "Improve state sync",
+          action: "I introduced optimistic updates",
+          result: "Cut perceived latency by 60%",
+          requirement_ids: ["r1", "r999"],
+          updatedAt: "2026-12-03T00:00:00Z",
+        },
+      ],
+    });
+
+    expect(withStory.meta.storyBank?.[0].requirement_ids).toEqual(["r1"]);
+
+    const mocked = recordMockAttempt(withStory.meta, withStory.kit, "q1", {
+      answer: "I used React hooks with memoized selectors.",
+      score: 4,
+      verdict: "Strong Hire Signal",
+      strengths: ["Clear state ownership"],
+      gaps: ["Mention error boundary fallback"],
+      nextFollowUp: "How do you handle optimistic rollback?",
+      modelTip: "Include rollback state snapshot.",
+    });
+
+    expect(mocked.meta.mockAttempts?.q1).toHaveLength(1);
+    expect(mocked.meta.mockAttempts?.q1[0].score).toBe(4);
   });
 });

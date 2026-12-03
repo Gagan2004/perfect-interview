@@ -6,6 +6,7 @@ import {
   ArrowUp,
   GripVertical,
   Loader2,
+  MessageSquareCode,
   Pin,
   PinOff,
   Plus,
@@ -34,6 +35,7 @@ export function QuestionBankSection({
   onChangeQuestions,
   onTogglePin,
   onRegenerateCategory,
+  onPracticeInMockCoach,
 }: {
   kit: KitData;
   meta: KitBuilderMeta | null;
@@ -44,6 +46,7 @@ export function QuestionBankSection({
   ) => void;
   onTogglePin: (questionId: string, pinned: boolean) => void;
   onRegenerateCategory: (category: QuestionCategory) => void;
+  onPracticeInMockCoach?: (questionId: string) => void;
 }) {
   const [activeCat, setActiveCat] = useState<"all" | QuestionCategory>("all");
   const [showAddForm, setShowAddForm] = useState(false);
@@ -417,6 +420,12 @@ export function QuestionBankSection({
                         Pinned
                       </span>
                     )}
+
+                    {q.drill_type && (
+                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                        {q.drill_type}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -488,17 +497,68 @@ export function QuestionBankSection({
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-medium text-slate-500">Covers:</span>
-                    {q.requirement_ids.map((rId) => (
-                      <span
-                        key={rId}
-                        className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700"
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-medium text-slate-500">Covers:</span>
+                      {q.requirement_ids.map((rId) => (
+                        <span
+                          key={rId}
+                          className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700"
+                        >
+                          {rId}
+                        </span>
+                      ))}
+                    </div>
+
+                    {onPracticeInMockCoach && (
+                      <button
+                        type="button"
+                        onClick={() => onPracticeInMockCoach(q.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
                       >
-                        {rId}
-                      </span>
-                    ))}
+                        <MessageSquareCode className="h-3.5 w-3.5" />
+                        Practice in Mock Coach
+                      </button>
+                    )}
                   </div>
+
+                  {q.code_snippet && (
+                    <pre className="overflow-x-auto rounded-xl bg-slate-900 p-3.5 font-mono text-xs leading-relaxed text-slate-100">
+                      <code>{q.code_snippet}</code>
+                    </pre>
+                  )}
+
+                  {((q.rubric && q.rubric.length > 0) ||
+                    (q.follow_ups && q.follow_ups.length > 0)) && (
+                    <details className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
+                      <summary className="cursor-pointer font-semibold text-slate-700">
+                        Interviewer Rubric ({q.rubric?.length ?? 0}) &amp; Follow-Up Probes (
+                        {q.follow_ups?.length ?? 0})
+                      </summary>
+                      <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+                        {q.rubric && q.rubric.length > 0 && (
+                          <div>
+                            <p className="font-semibold text-slate-800">Grading Signals:</p>
+                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-600">
+                              {q.rubric.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {q.follow_ups && q.follow_ups.length > 0 && (
+                          <div>
+                            <p className="font-semibold text-slate-800">Likely Follow-Ups:</p>
+                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-600">
+                              {q.follow_ups.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </details>
+                  )}
                 </div>
               </article>
             );

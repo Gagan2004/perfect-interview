@@ -154,8 +154,17 @@ export function allocateSchedule(
   const coreCutoff = safeDays > scored.length ? scored.length : safeDays;
   const days: ScheduleDay[] = dayBuckets.map((items, idx) => {
     const isReview = safeDays > scored.length && idx >= coreCutoff;
-    const rawMinutes = items.reduce((sum, item) => sum + item.estimatedMinutes, 0);
-    const minutes = Math.max(15, Math.round(isReview ? rawMinutes * 0.8 : rawMinutes));
+    const isFinalDay = idx === safeDays - 1 && safeDays > 1;
+    const studyTasks = buildStudyTasksForDay(
+      idx,
+      safeDays,
+      items.map((x) => x.question),
+      isReview,
+      isFinalDay
+    );
+    const taskMinutes = studyTasks.length * 10;
+    const rawMinutes = items.reduce((sum, item) => sum + item.estimatedMinutes, 0) + taskMinutes;
+    const minutes = Math.max(20, Math.round(isReview ? rawMinutes * 0.85 : rawMinutes));
     const focus =
       idx === safeDays - 1 && safeDays > 1 && safeDays > scored.length
         ? "Final Light Recap & Readiness Check"
@@ -169,6 +178,7 @@ export function allocateSchedule(
       focus,
       question_ids: items.map((x) => x.question.id),
       minutes,
+      study_tasks: studyTasks,
     };
   });
 
@@ -176,4 +186,43 @@ export function allocateSchedule(
     days_available: safeDays,
     days,
   };
+}
+
+function buildStudyTasksForDay(
+  dayIndex: number,
+  totalDays: number,
+  questions: Question[],
+  isReview: boolean,
+  isFinalDay: boolean
+): string[] {
+  const tasks: string[] = [];
+  if (dayIndex === 0) {
+    tasks.push("Review Company Brief, crawled product pages, and Role Playbook rounds");
+  }
+  const hasCodingOrDebug = questions.some(
+    (q) => q.drill_type === "coding" || q.drill_type === "debugging" || q.category === "technical"
+  );
+  const hasDesign = questions.some(
+    (q) => q.category === "system-design" || q.drill_type === "architecture"
+  );
+  const hasBehavioral = questions.some(
+    (q) => q.category === "behavioural" || q.category === "company-fit"
+  );
+
+  if (hasCodingOrDebug) {
+    tasks.push("Write & time-box your answer in Mock Coach; check edge cases against the rubric");
+  }
+  if (hasDesign) {
+    tasks.push("Sketch architecture diagram, failure modes, and idempotency/retry strategy");
+  }
+  if (hasBehavioral) {
+    tasks.push("Draft or refine 1 STAR story in Story Bank mapped to today's requirements");
+  }
+  if (isReview) {
+    tasks.push("Run Practice Mode prioritizing Needs Work & unpracticed flashcards");
+  }
+  if (isFinalDay || totalDays === 1) {
+    tasks.push("Review Questions to Ask Interviewers & export 1-Page Cheat Sheet");
+  }
+  return tasks.slice(0, 3);
 }
