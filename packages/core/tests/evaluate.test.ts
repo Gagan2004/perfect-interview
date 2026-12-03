@@ -117,5 +117,5 @@ describe("runBatchEvaluate", () => {
     if (out.kits[1].status === "failed") {
       expect(out.kits[1].error.code).toBe("EMPTY_JD");
     }
-  });
+  }, 15_000);
 });

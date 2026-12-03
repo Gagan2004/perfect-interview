@@ -2,7 +2,16 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, FileUp, Layers, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  FileUp,
+  Layers,
+  Loader2,
+  Plus,
+  Sparkles,
+  Trash2,
+  Wand2,
+} from "lucide-react";
 import { useAuth } from "@/components/AuthContext";
 import { apiFetch, ApiError } from "@/lib/api";
 
@@ -11,6 +20,18 @@ interface BatchDraftRow {
   company_url: string;
   days: number;
 }
+
+const SAMPLE_JD = `Senior Full-Stack Engineer
+
+We are looking for an engineer with 4+ years of TypeScript, React/Next.js, and Node.js experience to build customer-facing telemetry workflows.
+
+Must have:
+- Deep expertise in React state management, Next.js App Router, and accessible UI engineering
+- Production experience designing PostgreSQL or MongoDB schemas and REST/SSE APIs
+- Strong ownership, debugging skills, and mentoring junior engineers
+
+Nice to have:
+- Experience with OpenTelemetry tracing or LLM streaming integrations`;
 
 export default function NewKitPage() {
   const { user, loading: authLoading } = useAuth();
@@ -98,39 +119,64 @@ export default function NewKitPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Generate Interview Prep Kit
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Paste the job description and company website. We crawl the company&apos;s site,
-          check public interview signals, close coverage gaps, and allocate your schedule.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+            Generate Interview Prep Kit
+          </h1>
+          <p className="mt-1 text-sm text-ink-secondary">
+            Paste the job description and company website. We crawl their site, search public
+            interview signals, close coverage gaps, and allocate your study schedule.
+          </p>
+        </div>
+
+        {mode === "single" && (
+          <button
+            type="button"
+            onClick={() => {
+              setJd(SAMPLE_JD);
+              setCompanyUrl("https://posthog.com");
+              setDays(5);
+            }}
+            className="btn-secondary"
+          >
+            <Wand2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
+            Try Sample Role
+          </button>
+        )}
       </div>
 
-      <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+      <div
+        role="tablist"
+        aria-label="Creation mode"
+        className="inline-flex rounded-xl border border-subtle bg-surface p-1 shadow-sm"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={mode === "single"}
           onClick={() => setMode("single")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
+          className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
             mode === "single"
-              ? "bg-indigo-600 text-white"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-accent-solid text-white shadow-sm"
+              : "text-ink-secondary hover:text-ink"
           }`}
         >
-          <Sparkles className="h-4 w-4" />
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
           Single Role
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={mode === "batch"}
           onClick={() => setMode("batch")}
-          className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
+          className={`inline-flex min-h-[40px] items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition ${
             mode === "batch"
-              ? "bg-indigo-600 text-white"
-              : "text-slate-600 hover:text-slate-900"
+              ? "bg-accent-solid text-white shadow-sm"
+              : "text-ink-secondary hover:text-ink"
           }`}
         >
-          <Layers className="h-4 w-4" />
+          <Layers className="h-4 w-4" aria-hidden="true" />
           Multi-Role / Batch Upload
         </button>
       </div>
@@ -138,21 +184,18 @@ export default function NewKitPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          className="flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}
 
       {mode === "single" ? (
-        <form
-          onSubmit={handleSingleSubmit}
-          className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-        >
+        <form onSubmit={handleSingleSubmit} className="surface-card space-y-5 p-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label htmlFor="company-url" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="company-url" className="block text-sm font-medium text-ink-secondary">
                 Company Website URL
               </label>
               <input
@@ -162,15 +205,15 @@ export default function NewKitPage() {
                 value={companyUrl}
                 onChange={(e) => setCompanyUrl(e.target.value)}
                 placeholder="https://posthog.com"
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                className="input-field mt-1.5"
               />
-              <p className="mt-1 text-xs text-slate-500">
-                We automatically crawl and rank links to find product, engineering, and hiring pages.
+              <p className="mt-1.5 text-xs text-muted">
+                We dynamically rank discovered links to find product, engineering, and hiring pages.
               </p>
             </div>
 
             <div>
-              <label htmlFor="days-input" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="days-input" className="block text-sm font-medium text-ink-secondary">
                 Days Until Interview
               </label>
               <input
@@ -181,19 +224,37 @@ export default function NewKitPage() {
                 required
                 value={days}
                 onChange={(e) => setDays(Math.max(1, Math.min(60, Number(e.target.value) || 1)))}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                className="input-field mt-1.5"
               />
-              <p className="mt-1 text-xs text-slate-500">1 to 60 days</p>
+              <div className="mt-1.5 flex gap-1.5">
+                {[3, 5, 14].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setDays(preset)}
+                    className={`rounded-lg px-2 py-0.5 text-xs font-medium transition ${
+                      days === preset
+                        ? "bg-accent-soft text-accent"
+                        : "bg-elevated text-muted hover:text-ink"
+                    }`}
+                  >
+                    {preset}d
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           <div>
             <div className="flex items-center justify-between">
-              <label htmlFor="jd-textarea" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="jd-textarea" className="block text-sm font-medium text-ink-secondary">
                 Job Description (pasted text)
               </label>
-              <span className="text-xs text-slate-500">
-                {jdChars} chars {jdChars > 0 && jdChars < 120 ? "(brief posting — kit will stay strictly honest)" : ""}
+              <span className="text-xs text-muted">
+                {jdChars} chars{" "}
+                {jdChars > 0 && jdChars < 120
+                  ? "(brief posting — kit stays strictly honest)"
+                  : ""}
               </span>
             </div>
             <textarea
@@ -204,54 +265,47 @@ export default function NewKitPage() {
               value={jd}
               onChange={(e) => setJd(e.target.value)}
               placeholder="Paste the full job posting here (title, responsibilities, must-have & nice-to-have requirements)..."
-              className="mt-1 w-full rounded-lg border border-slate-300 p-3 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              className="input-field mt-1.5 leading-relaxed"
             />
           </div>
 
-          <label className="flex items-center gap-2 text-xs text-slate-600">
+          <label className="flex cursor-pointer items-center gap-2.5 text-xs text-ink-secondary">
             <input
               type="checkbox"
               checked={forceNew}
               onChange={(e) => setForceNew(e.target.checked)}
-              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+              className="h-4 w-4 rounded border-strong text-accent focus:ring-accent"
             />
             Generate a fresh kit even if I already submitted this exact posting and company
           </label>
 
           <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60"
-            >
+            <button type="submit" disabled={submitting} className="btn-primary px-6">
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   Starting pipeline...
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" />
-                  Research &amp; Generate Kit
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  Research &amp; Generate Prep Kit
                 </>
               )}
             </button>
           </div>
         </form>
       ) : (
-        <form
-          onSubmit={handleBatchSubmit}
-          className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-        >
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5">
+        <form onSubmit={handleBatchSubmit} className="surface-card space-y-6 p-6">
+          <div className="surface-inset border-dashed p-5">
             <label className="flex cursor-pointer flex-col items-center gap-2 text-center">
-              <FileUp className="h-7 w-7 text-indigo-600" />
-              <span className="text-sm font-medium text-slate-800">
+              <FileUp className="h-7 w-7 text-accent" aria-hidden="true" />
+              <span className="text-sm font-semibold text-ink">
                 {selectedFile
                   ? `Selected: ${selectedFile.name}`
                   : "Upload a .json or .csv file of roles"}
               </span>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-muted">
                 JSON array: [{`{ "jd": "...", "company_url": "https://...", "days": 5 }`}] · CSV
                 columns: jd,company_url,days
               </span>
@@ -267,7 +321,7 @@ export default function NewKitPage() {
                 <button
                   type="button"
                   onClick={() => setSelectedFile(null)}
-                  className="text-xs font-medium text-red-600 hover:underline"
+                  className="text-xs font-semibold text-rose-600 hover:underline dark:text-rose-400"
                 >
                   Clear file and enter roles manually instead
                 </button>
@@ -278,26 +332,23 @@ export default function NewKitPage() {
           {!selectedFile && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-slate-800">Or enter roles directly</h2>
+                <h2 className="text-sm font-semibold text-ink">Or enter roles directly</h2>
                 <button
                   type="button"
                   onClick={() =>
                     setBatchRows((rows) => [...rows, { jd: "", company_url: "", days: 5 }])
                   }
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="btn-secondary"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Add Role
                 </button>
               </div>
 
               {batchRows.map((row, idx) => (
-                <div
-                  key={idx}
-                  className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4"
-                >
+                <div key={idx} className="surface-inset space-y-3 p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted">
                       Role #{idx + 1}
                     </span>
                     {batchRows.length > 1 && (
@@ -306,10 +357,10 @@ export default function NewKitPage() {
                         onClick={() =>
                           setBatchRows((rows) => rows.filter((_, i) => i !== idx))
                         }
-                        className="text-slate-400 hover:text-red-600"
+                        className="rounded-lg p-1.5 text-muted hover:bg-rose-500/10 hover:text-rose-500"
                         aria-label={`Remove role ${idx + 1}`}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -324,7 +375,7 @@ export default function NewKitPage() {
                           rows.map((r, i) => (i === idx ? { ...r, company_url: val } : r))
                         );
                       }}
-                      className="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                      className="input-field sm:col-span-2 py-2"
                     />
                     <input
                       type="number"
@@ -337,7 +388,7 @@ export default function NewKitPage() {
                           rows.map((r, i) => (i === idx ? { ...r, days: val } : r))
                         );
                       }}
-                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                      className="input-field py-2"
                     />
                   </div>
                   <textarea
@@ -350,7 +401,7 @@ export default function NewKitPage() {
                         rows.map((r, i) => (i === idx ? { ...r, jd: val } : r))
                       );
                     }}
-                    className="w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm"
+                    className="input-field py-2"
                   />
                 </div>
               ))}
@@ -358,19 +409,15 @@ export default function NewKitPage() {
           )}
 
           <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
-            >
+            <button type="submit" disabled={submitting} className="btn-primary px-6">
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   Queuing batch...
                 </>
               ) : (
                 <>
-                  <Layers className="h-4 w-4" />
+                  <Layers className="h-4 w-4" aria-hidden="true" />
                   Generate All Kits
                 </>
               )}

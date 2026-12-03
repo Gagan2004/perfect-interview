@@ -2,9 +2,78 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-canvas: 248 250 252;
+  --bg-surface: 255 255 255;
+  --bg-elevated: 241 245 249;
+  --border-subtle: 226 232 240;
+  --border-strong: 203 213 225;
+  --text-primary: 15 23 42;
+  --text-secondary: 51 65 85;
+  --text-muted: 100 116 139;
+  --accent: 79 70 229;
+  --accent-solid: 79 70 229;
+  --accent-hover: 67 56 202;
+  --accent-soft: 238 242 255;
+  color-scheme: light;
+}
+
+.dark {
+  --bg-canvas: 9 13 22;
+  --bg-surface: 17 24 39;
+  --bg-elevated: 30 41 59;
+  --border-subtle: 31 41 55;
+  --border-strong: 51 65 85;
+  --text-primary: 248 250 252;
+  --text-secondary: 203 213 225;
+  --text-muted: 148 163 184;
+  --accent: 129 140 248;
+  --accent-solid: 79 70 229;
+  --accent-hover: 99 102 241;
+  --accent-soft: 30 27 75;
+  color-scheme: dark;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-canvas text-ink font-sans antialiased transition-colors duration-200;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-accent ring-offset-2 ring-offset-canvas;
+  }
+}
+
+@layer components {
+  .surface-card {
+    @apply rounded-2xl border border-subtle bg-surface shadow-sm transition-colors duration-200;
+  }
+
+  .surface-inset {
+    @apply rounded-xl border border-subtle bg-elevated/70 transition-colors duration-200;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl border border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted shadow-sm transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60;
+  }
+
+  .btn-primary {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent-solid px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-accent-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink-secondary shadow-sm transition hover:bg-elevated hover:text-ink active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

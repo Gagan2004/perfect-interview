@@ -93,7 +93,6 @@ export function WeakSpotsAndPrintSection({
         });
       }
 
-      // Factor Mock Coach scores if any attempts exist for questions covering this req
       const linkedQIds = kit.questions
         .filter((q) => q.requirement_ids.includes(req.id))
         .map((q) => q.id);
@@ -111,7 +110,6 @@ export function WeakSpotsAndPrintSection({
         });
       }
 
-      // Check STAR Story coverage for behavioural must-haves
       if (req.kind === "behavioural" && req.priority === "must") {
         const hasStory = (meta?.storyBank ?? []).some((s) =>
           s.requirement_ids.includes(req.id)
@@ -138,21 +136,21 @@ export function WeakSpotsAndPrintSection({
   return (
     <section className="space-y-6">
       <div className="no-print grid gap-4 md:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <div className="surface-card p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">
             Interview Readiness Score
           </p>
           <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-slate-900">
+            <span className="text-3xl font-bold text-ink">
               {analysis.readinessScore}%
             </span>
-            <span className="text-xs text-slate-500">weighted by must-haves &amp; practice</span>
+            <span className="text-xs text-muted">weighted by must-haves &amp; practice</span>
           </div>
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-elevated">
             <div
-              className={`h-full rounded-full ${
+              className={`h-full rounded-full transition-all duration-300 ${
                 analysis.readinessScore >= 75
-                  ? "bg-emerald-600"
+                  ? "bg-emerald-500"
                   : analysis.readinessScore >= 45
                   ? "bg-amber-500"
                   : "bg-rose-500"
@@ -162,44 +160,42 @@ export function WeakSpotsAndPrintSection({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:col-span-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="surface-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center md:col-span-2">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Actionable Prep Tools
-            </h2>
-            <p className="mt-1 text-xs text-slate-600">
+            <h2 className="text-base font-semibold text-ink">Actionable Prep Tools</h2>
+            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
               Drill your lowest-confidence requirements or print a condensed 1-page interview
               cheat sheet for final review.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
+          <div className="flex shrink-0 flex-wrap gap-2">
             <button
               type="button"
               onClick={onDrillWeakSpots}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-rose-700"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700"
             >
-              <Flame className="h-3.5 w-3.5" />
+              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
               Drill Weak Spots
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="btn-secondary min-h-[44px] px-4"
             >
-              <Printer className="h-3.5 w-3.5" />
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               Print 1-Page Cheat Sheet
             </button>
           </div>
         </div>
       </div>
 
-      <div className="no-print rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h3 className="text-base font-semibold text-slate-900">
+      <div className="no-print surface-card p-6">
+        <h3 className="text-base font-semibold text-ink">
           Ranked Weak Spots ({analysis.weakSpots.length})
         </h3>
         {analysis.weakSpots.length === 0 ? (
-          <p className="mt-3 inline-flex items-center gap-2 text-sm text-emerald-700">
-            <CheckCircle2 className="h-4 w-4" />
+          <p className="mt-3 inline-flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-300">
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             Every requirement is covered and practiced with strong confidence!
           </p>
         ) : (
@@ -207,28 +203,28 @@ export function WeakSpotsAndPrintSection({
             {analysis.weakSpots.map((ws) => (
               <div
                 key={ws.reqId}
-                className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:flex-row sm:items-center"
+                className="surface-inset flex flex-col justify-between gap-2 p-3.5 sm:flex-row sm:items-center"
               >
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-slate-500">
+                    <span className="font-mono text-xs font-semibold text-muted">
                       {ws.reqId}
                     </span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
                         ws.priority === "must"
-                          ? "bg-rose-100 text-rose-800"
-                          : "bg-slate-200 text-slate-700"
+                          ? "bg-rose-500/15 text-rose-700 dark:text-rose-300"
+                          : "bg-surface text-ink-secondary border border-subtle"
                       }`}
                     >
                       {ws.priority}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-slate-800">{ws.text}</p>
+                  <p className="mt-1 text-sm text-ink">{ws.text}</p>
                 </div>
 
-                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-amber-800">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-amber-800 dark:text-amber-300">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
                   {ws.reason}
                 </span>
               </div>
@@ -237,46 +233,50 @@ export function WeakSpotsAndPrintSection({
         )}
       </div>
 
-      {/* Printable 1-Page Cheat Sheet (visible on screen preview and cleanly formatted for print) */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="border-b border-slate-200 pb-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">
+      {/* Printable 1-Page Cheat Sheet (always white background in print mode) */}
+      <div className="surface-card p-6 print:border-0 print:bg-white print:p-0 print:text-slate-900 print:shadow-none">
+        <div className="border-b border-subtle pb-3 print:border-slate-200">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-accent print:text-indigo-700">
             1-Page Interview Cheat Sheet
           </p>
-          <h2 className="text-xl font-bold text-slate-900">
+          <h2 className="text-xl font-bold text-ink print:text-slate-900">
             {kit.role.title} — {kit.source.company}
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-muted print:text-slate-600">
             {kit.role.seniority} · {kit.source.location} · {kit.schedule.days_available}-Day Plan
           </p>
         </div>
 
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div className="print-break-inside-avoid">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-ink-secondary print:text-slate-700">
               Company Brief
             </h3>
-            <p className="mt-1 text-xs leading-relaxed text-slate-700">
+            <p className="mt-1 text-xs leading-relaxed text-ink-secondary print:text-slate-700">
               {kit.company_brief.summary}
             </p>
             {kit.company_brief.hiring_process && (
-              <p className="mt-2 text-xs text-slate-600">
-                <span className="font-semibold">Hiring Process:</span>{" "}
+              <p className="mt-2 text-xs text-muted print:text-slate-600">
+                <span className="font-semibold text-ink print:text-slate-800">
+                  Hiring Process:
+                </span>{" "}
                 {kit.company_brief.hiring_process}
               </p>
             )}
           </div>
 
           <div className="print-break-inside-avoid">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-ink-secondary print:text-slate-700">
               Must-Have Checklist
             </h3>
-            <ul className="mt-1 space-y-1 text-xs text-slate-700">
+            <ul className="mt-1 space-y-1 text-xs text-ink-secondary print:text-slate-700">
               {kit.role.requirements
                 .filter((r) => r.priority === "must")
                 .map((r) => (
                   <li key={r.id}>
-                    <span className="font-mono font-semibold text-slate-500">[{r.id}]</span>{" "}
+                    <span className="font-mono font-semibold text-muted print:text-slate-500">
+                      [{r.id}]
+                    </span>{" "}
                     {r.text}
                   </li>
                 ))}
@@ -285,16 +285,18 @@ export function WeakSpotsAndPrintSection({
         </div>
 
         <div className="mt-4 print-break-inside-avoid">
-          <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+          <h3 className="text-xs font-bold uppercase tracking-wide text-ink-secondary print:text-slate-700">
             Top Priority Questions
           </h3>
-          <ol className="mt-1.5 space-y-1.5 text-xs text-slate-700">
+          <ol className="mt-1.5 space-y-1.5 text-xs text-ink-secondary print:text-slate-700">
             {kit.questions.slice(0, 6).map((q) => (
               <li key={q.id}>
-                <span className="font-semibold">
+                <span className="font-semibold text-ink print:text-slate-900">
                   [{q.category}] {q.prompt}
                 </span>
-                <span className="block text-slate-500">{q.answer_outline}</span>
+                <span className="block text-muted print:text-slate-500">
+                  {q.answer_outline}
+                </span>
               </li>
             ))}
           </ol>
@@ -302,13 +304,16 @@ export function WeakSpotsAndPrintSection({
 
         {kit.playbook && kit.playbook.questions_to_ask.length > 0 && (
           <div className="mt-4 print-break-inside-avoid">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-ink-secondary print:text-slate-700">
               Questions to Ask the Interviewer
             </h3>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-700">
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-ink-secondary print:text-slate-700">
               {kit.playbook.questions_to_ask.slice(0, 4).map((qa, i) => (
                 <li key={i}>
-                  <span className="font-semibold">[{qa.target}]</span> {qa.question}
+                  <span className="font-semibold text-ink print:text-slate-900">
+                    [{qa.target}]
+                  </span>{" "}
+                  {qa.question}
                 </li>
               ))}
             </ul>

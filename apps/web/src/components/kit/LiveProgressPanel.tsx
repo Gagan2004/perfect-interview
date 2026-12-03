@@ -12,7 +12,7 @@ const ORDERED_STAGES = [
   { id: "synthesizing_brief", label: "Synthesize company brief" },
   { id: "generating_questions", label: "Generate categorized questions" },
   { id: "checking_coverage", label: "Verify coverage & close gaps" },
-  { id: "generating_flashcards", label: "Create active-recall flashcards" },
+  { id: "generating_flashcards", label: "Create flashcards & playbook" },
   { id: "allocating_schedule", label: "Allocate deterministic schedule" },
   { id: "validating_kit", label: "Validate structure & integrity" },
 ];
@@ -33,11 +33,8 @@ export function LiveProgressPanel({
     const es = new EventSource(getStreamUrl(kitDoc._id), { withCredentials: true });
 
     es.onmessage = () => {
-      if (!closed) {
-        void onRefresh();
-      }
+      if (!closed) void onRefresh();
     };
-
     es.onerror = () => {
       es.close();
     };
@@ -55,28 +52,22 @@ export function LiveProgressPanel({
 
   if (kitDoc.status === "failed") {
     return (
-      <div className="mx-auto max-w-2xl rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
+      <div className="surface-card mx-auto max-w-2xl border-rose-500/30 p-6">
         <div className="flex items-start gap-3">
-          <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-red-600" />
+          <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-rose-500" aria-hidden="true" />
           <div className="space-y-2">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Kit generation failed
-            </h2>
-            <p className="text-sm text-red-700">
+            <h2 className="text-lg font-semibold text-ink">Kit generation failed</h2>
+            <p className="text-sm text-rose-600 dark:text-rose-400">
               {kitDoc.error?.message || "An unexpected error interrupted generation."}
             </p>
             {kitDoc.error?.code && (
-              <p className="font-mono text-xs text-slate-500">
+              <p className="font-mono text-xs text-muted">
                 Error code: {kitDoc.error.code}
               </p>
             )}
             <div className="pt-2">
-              <button
-                type="button"
-                onClick={onRetryNew}
-                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
-              >
-                <RefreshCw className="h-4 w-4" />
+              <button type="button" onClick={onRetryNew} className="btn-primary">
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Try creating a new kit
               </button>
             </div>
@@ -89,38 +80,38 @@ export function LiveProgressPanel({
   const currentIdx = ORDERED_STAGES.findIndex((s) => s.id === kitDoc.progress.stage);
 
   return (
-    <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="surface-card mx-auto max-w-2xl p-6">
       <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold text-slate-900">
+        <div className="min-w-0">
+          <h1 className="text-lg font-bold text-ink">
             Researching &amp; Building Your Prep Kit
           </h1>
-          <p className="text-sm text-slate-500">{kitDoc.input.company_url}</p>
+          <p className="truncate text-sm text-muted">{kitDoc.input.company_url}</p>
         </div>
-        <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
+        <span className="shrink-0 rounded-full bg-accent-soft px-3 py-1 text-sm font-bold text-accent">
           {kitDoc.progress.percent}%
         </span>
       </div>
 
       <div
-        className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
+        className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-elevated"
         role="progressbar"
         aria-valuenow={kitDoc.progress.percent}
         aria-valuemin={0}
         aria-valuemax={100}
       >
         <div
-          className="h-full rounded-full bg-indigo-600 transition-all duration-500"
+          className="h-full rounded-full bg-accent transition-all duration-500"
           style={{ width: `${Math.max(4, kitDoc.progress.percent)}%` }}
         />
       </div>
 
-      <p className="mt-3 flex items-center gap-2 text-sm font-medium text-indigo-700">
-        <Loader2 className="h-4 w-4 animate-spin shrink-0" />
+      <p className="mt-3 flex items-center gap-2 text-sm font-medium text-accent">
+        <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
         <span>{kitDoc.progress.message}</span>
       </p>
 
-      <ol className="mt-6 space-y-2.5">
+      <ol className="mt-6 space-y-2">
         {ORDERED_STAGES.map((stage, idx) => {
           const isDone = currentIdx > idx || kitDoc.progress.percent >= 100;
           const isActive = currentIdx === idx;
@@ -128,20 +119,20 @@ export function LiveProgressPanel({
           return (
             <li
               key={stage.id}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
+              className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
                 isActive
-                  ? "bg-indigo-50/70 font-medium text-indigo-900"
+                  ? "bg-accent-soft font-semibold text-accent"
                   : isDone
-                  ? "text-emerald-800"
-                  : "text-slate-400"
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : "text-muted"
               }`}
             >
               {isDone ? (
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
               ) : isActive ? (
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-600" />
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent" aria-hidden="true" />
               ) : (
-                <span className="h-4 w-4 shrink-0 rounded-full border border-slate-300" />
+                <span className="h-4 w-4 shrink-0 rounded-full border border-strong" aria-hidden="true" />
               )}
               <span>{stage.label}</span>
             </li>
@@ -150,12 +141,12 @@ export function LiveProgressPanel({
       </ol>
 
       {kitDoc.warnings.length > 0 && (
-        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+        <div className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-300">
           <div className="flex items-center gap-1.5 font-semibold">
-            <AlertCircle className="h-4 w-4" />
+            <AlertCircle className="h-4 w-4" aria-hidden="true" />
             Research notices
           </div>
-          <ul className="mt-1 list-disc pl-5 space-y-0.5">
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {kitDoc.warnings.map((w, i) => (
               <li key={i}>{w}</li>
             ))}

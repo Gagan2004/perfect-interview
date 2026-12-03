@@ -4,15 +4,18 @@ import React, { useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   GripVertical,
   Loader2,
   MessageSquareCode,
+  Pencil,
   Pin,
   PinOff,
   Plus,
   RefreshCw,
   Trash2,
 } from "lucide-react";
+import { useToast } from "@/components/ToastContext";
 import type {
   KitBuilderMeta,
   KitData,
@@ -48,7 +51,9 @@ export function QuestionBankSection({
   onRegenerateCategory: (category: QuestionCategory) => void;
   onPracticeInMockCoach?: (questionId: string) => void;
 }) {
+  const { pushToast } = useToast();
   const [activeCat, setActiveCat] = useState<"all" | QuestionCategory>("all");
+  const [editingIds, setEditingIds] = useState<Set<string>>(new Set());
   const [showAddForm, setShowAddForm] = useState(false);
   const [newPrompt, setNewPrompt] = useState("");
   const [newOutline, setNewOutline] = useState("");
@@ -72,11 +77,19 @@ export function QuestionBankSection({
           return p && (p.origin === "user" || p.edited || p.pinned);
         }).length;
 
+  const toggleEditing = (questionId: string) => {
+    setEditingIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(questionId)) next.delete(questionId);
+      else next.add(questionId);
+      return next;
+    });
+  };
+
   const moveQuestion = (questionId: string, direction: -1 | 1) => {
     const idx = kit.questions.findIndex((q) => q.id === questionId);
     if (idx === -1) return;
 
-    // Find next neighbor in the currently visible subset so reordering feels intuitive
     const visibleIndices = kit.questions
       .map((q, i) => ({ q, i }))
       .filter(({ q }) => activeCat === "all" || q.category === activeCat)
@@ -105,17 +118,21 @@ export function QuestionBankSection({
     onChangeQuestions(next);
   };
 
-  const handleUpdateField = (
-    questionId: string,
-    patch: Partial<Question>
-  ) => {
+  const handleUpdateField = (questionId: string, patch: Partial<Question>) => {
     const next = kit.questions.map((q) => (q.id === questionId ? { ...q, ...patch } : q));
     onChangeQuestions(next);
   };
 
   const handleDelete = (questionId: string) => {
+    const snapshot = [...kit.questions];
     const next = kit.questions.filter((q) => q.id !== questionId);
     onChangeQuestions(next);
+    pushToast({
+      message: `Removed question ${questionId}`,
+      variant: "info",
+      actionLabel: "Undo",
+      onAction: () => onChangeQuestions(snapshot),
+    });
   };
 
   const handleAddQuestion = (e: React.FormEvent) => {
@@ -148,6 +165,7 @@ export function QuestionBankSection({
       [newId]: { origin: "user", edited: true, pinned: true },
     });
 
+    pushToast({ message: `Added custom question ${newId}`, variant: "success" });
     setNewPrompt("");
     setNewOutline("");
     setShowAddForm(false);
@@ -173,10 +191,10 @@ export function QuestionBankSection({
                   setActiveCat(cat.id);
                   if (cat.id !== "all") setNewCategory(cat.id);
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                className={`min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-medium transition ${
                   activeCat === cat.id
-                    ? "bg-indigo-600 text-white shadow-sm"
-                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "bg-accent-solid text-white shadow-sm"
+                    : "border border-subtle bg-surface text-ink-secondary hover:bg-elevated hover:text-ink"
                 }`}
               >
                 {cat.label} ({count})
@@ -191,7 +209,7 @@ export function QuestionBankSection({
               type="button"
               disabled={regeneratingCategory !== null}
               onClick={() => onRegenerateCategory(activeCat)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="btn-secondary"
               title={
                 protectedCountInActive > 0
                   ? `${protectedCountInActive} pinned/edited/custom question(s) will be preserved`
@@ -199,13 +217,13 @@ export function QuestionBankSection({
               }
             >
               {regeneratingCategory === activeCat ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               )}
               Regenerate {activeCat}
               {protectedCountInActive > 0 && (
-                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
                   keeps {protectedCountInActive}
                 </span>
               )}
@@ -215,9 +233,9 @@ export function QuestionBankSection({
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+            className="btn-primary min-h-[40px] px-3.5 text-xs"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Add Question
           </button>
         </div>
@@ -226,20 +244,22 @@ export function QuestionBankSection({
       {showAddForm && (
         <form
           onSubmit={handleAddQuestion}
-          className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5"
+          className="surface-card space-y-3 border-accent/40 bg-accent-soft/40 p-5"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">New Custom Question</h3>
-            <span className="text-xs text-indigo-700">Automatically marked Custom &amp; Pinned</span>
+            <h3 className="text-sm font-semibold text-ink">New Custom Question</h3>
+            <span className="text-xs font-medium text-accent">
+              Automatically marked Custom &amp; Pinned
+            </span>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700">Category</label>
+              <label className="block text-xs font-medium text-ink-secondary">Category</label>
               <select
                 value={newCategory}
                 onChange={(e) => setNewCategory(e.target.value as QuestionCategory)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                className="input-field mt-1 py-2"
               >
                 <option value="technical">technical</option>
                 <option value="behavioural">behavioural</option>
@@ -248,11 +268,11 @@ export function QuestionBankSection({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700">Difficulty</label>
+              <label className="block text-xs font-medium text-ink-secondary">Difficulty</label>
               <select
                 value={newDifficulty}
                 onChange={(e) => setNewDifficulty(Number(e.target.value) as 1 | 2 | 3)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                className="input-field mt-1 py-2"
               >
                 <option value={1}>1 — Foundational</option>
                 <option value={2}>2 — Intermediate</option>
@@ -262,43 +282,43 @@ export function QuestionBankSection({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Question Prompt</label>
+            <label className="block text-xs font-medium text-ink-secondary">Question Prompt</label>
             <textarea
               required
               rows={2}
               value={newPrompt}
               onChange={(e) => setNewPrompt(e.target.value)}
               placeholder="Write the interview question..."
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm"
+              className="input-field mt-1 py-2"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700">Answer Outline</label>
+            <label className="block text-xs font-medium text-ink-secondary">Answer Outline</label>
             <textarea
               required
               rows={3}
               value={newOutline}
               onChange={(e) => setNewOutline(e.target.value)}
               placeholder="Key points a great answer should hit..."
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm"
+              className="input-field mt-1 py-2"
             />
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-slate-700">
+            <span className="block text-xs font-medium text-ink-secondary">
               Linked Requirements
             </span>
-            <div className="mt-1 flex flex-wrap gap-2">
+            <div className="mt-1.5 flex flex-wrap gap-2">
               {kit.role.requirements.map((req) => {
                 const checked = newReqIds.includes(req.id);
                 return (
                   <label
                     key={req.id}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition ${
                       checked
-                        ? "border-indigo-400 bg-indigo-100 text-indigo-900"
-                        : "border-slate-200 bg-white text-slate-600"
+                        ? "border-accent bg-accent-soft text-accent"
+                        : "border-subtle bg-surface text-ink-secondary"
                     }`}
                   >
                     <input
@@ -322,14 +342,11 @@ export function QuestionBankSection({
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700"
+              className="btn-secondary"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              className="rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
-            >
+            <button type="submit" className="btn-primary min-h-[40px] px-4 text-xs">
               Save Question
             </button>
           </div>
@@ -337,7 +354,7 @@ export function QuestionBankSection({
       )}
 
       {visibleQuestions.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+        <div className="surface-card border-dashed p-8 text-center text-sm text-muted">
           No questions in this category yet. Add one manually or regenerate this category.
         </div>
       ) : (
@@ -347,28 +364,27 @@ export function QuestionBankSection({
             const isPinned = prov?.pinned ?? false;
             const isUser = prov?.origin === "user";
             const isEdited = prov?.edited ?? false;
+            const isEditing = editingIds.has(q.id);
 
             return (
               <article
                 key={q.id}
-                draggable
+                draggable={!isEditing}
                 onDragStart={() => setDraggedId(q.id)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={() => handleDropReorder(q.id)}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-slate-300 sm:p-5"
+                className="surface-card p-4 hover:border-strong sm:p-5"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle pb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="cursor-grab text-slate-400 hover:text-slate-600"
+                      className="cursor-grab text-muted hover:text-ink"
                       title="Drag to reorder"
                       aria-hidden="true"
                     >
                       <GripVertical className="h-4 w-4" />
                     </span>
-                    <span className="font-mono text-xs font-semibold text-slate-500">
-                      {q.id}
-                    </span>
+                    <span className="font-mono text-xs font-semibold text-muted">{q.id}</span>
 
                     <select
                       aria-label={`Category for ${q.id}`}
@@ -378,7 +394,7 @@ export function QuestionBankSection({
                           category: e.target.value as QuestionCategory,
                         })
                       }
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700"
+                      className="rounded-lg border border-subtle bg-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary"
                     >
                       <option value="technical">technical</option>
                       <option value="behavioural">behavioural</option>
@@ -394,7 +410,7 @@ export function QuestionBankSection({
                           difficulty: Number(e.target.value) as 1 | 2 | 3,
                         })
                       }
-                      className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700"
+                      className="rounded-lg border border-subtle bg-elevated px-2.5 py-1 text-xs font-medium text-ink-secondary"
                     >
                       <option value={1}>Diff 1</option>
                       <option value={2}>Diff 2</option>
@@ -402,27 +418,27 @@ export function QuestionBankSection({
                     </select>
 
                     {isUser ? (
-                      <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-medium text-purple-700">
+                      <span className="rounded-full bg-purple-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-purple-700 dark:text-purple-300">
                         Custom
                       </span>
                     ) : isEdited ? (
-                      <span className="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
+                      <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
                         Edited
                       </span>
                     ) : (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                      <span className="rounded-full bg-elevated px-2.5 py-0.5 text-[11px] font-medium text-muted">
                         Generated
                       </span>
                     )}
 
                     {isPinned && (
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                         Pinned
                       </span>
                     )}
 
                     {q.drill_type && (
-                      <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                      <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
                         {q.drill_type}
                       </span>
                     )}
@@ -431,79 +447,160 @@ export function QuestionBankSection({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
+                      onClick={() => toggleEditing(q.id)}
+                      className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                        isEditing
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                          : "text-ink-secondary hover:bg-elevated hover:text-ink"
+                      }`}
+                    >
+                      {isEditing ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                          Done
+                        </>
+                      ) : (
+                        <>
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          Edit
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
                       aria-label={`Move ${q.id} up`}
                       onClick={() => moveQuestion(q.id, -1)}
-                      className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                      className="rounded-lg p-2 text-muted hover:bg-elevated hover:text-ink"
                     >
-                      <ArrowUp className="h-3.5 w-3.5" />
+                      <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       aria-label={`Move ${q.id} down`}
                       onClick={() => moveQuestion(q.id, 1)}
-                      className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                      className="rounded-lg p-2 text-muted hover:bg-elevated hover:text-ink"
                     >
-                      <ArrowDown className="h-3.5 w-3.5" />
+                      <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       aria-label={isPinned ? `Unpin ${q.id}` : `Pin ${q.id}`}
                       onClick={() => onTogglePin(q.id, !isPinned)}
-                      className={`rounded-md p-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 ${
+                      className={`rounded-lg p-2 transition ${
                         isPinned
-                          ? "bg-amber-50 text-amber-700"
-                          : "text-slate-500 hover:bg-slate-100"
+                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                          : "text-muted hover:bg-elevated hover:text-ink"
                       }`}
                     >
-                      {isPinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+                      {isPinned ? (
+                        <PinOff className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
                     </button>
                     <button
                       type="button"
                       aria-label={`Delete ${q.id}`}
                       onClick={() => handleDelete(q.id)}
-                      className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 focus:outline-none focus:ring-2 focus:ring-red-400"
+                      className="rounded-lg p-2 text-muted hover:bg-rose-500/10 hover:text-rose-500"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                      Prompt
-                    </label>
-                    <textarea
-                      rows={2}
-                      aria-label={`Prompt for ${q.id}`}
-                      value={q.prompt}
-                      onChange={(e) => handleUpdateField(q.id, { prompt: e.target.value })}
-                      className="mt-1 w-full rounded-lg border border-slate-200 p-2.5 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                    />
-                  </div>
+                <div className="mt-3.5 space-y-3">
+                  {isEditing ? (
+                    <>
+                      <div>
+                        <label className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                          Prompt
+                        </label>
+                        <textarea
+                          rows={2}
+                          aria-label={`Prompt for ${q.id}`}
+                          value={q.prompt}
+                          onChange={(e) => handleUpdateField(q.id, { prompt: e.target.value })}
+                          className="input-field mt-1 py-2 font-medium"
+                        />
+                      </div>
 
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                      Answer Outline
-                    </label>
-                    <textarea
-                      rows={3}
-                      aria-label={`Answer outline for ${q.id}`}
-                      value={q.answer_outline}
-                      onChange={(e) =>
-                        handleUpdateField(q.id, { answer_outline: e.target.value })
-                      }
-                      className="mt-1 w-full rounded-lg border border-slate-200 p-2.5 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
-                    />
-                  </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold uppercase tracking-wide text-muted">
+                          Answer Outline
+                        </label>
+                        <textarea
+                          rows={4}
+                          aria-label={`Answer outline for ${q.id}`}
+                          value={q.answer_outline}
+                          onChange={(e) =>
+                            handleUpdateField(q.id, { answer_outline: e.target.value })
+                          }
+                          className="input-field mt-1 py-2"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-semibold leading-relaxed text-ink">
+                        {q.prompt}
+                      </p>
+                      <details className="surface-inset p-3 text-xs">
+                        <summary className="cursor-pointer font-semibold text-ink-secondary hover:text-ink">
+                          View Answer Outline
+                        </summary>
+                        <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-secondary">
+                          {q.answer_outline}
+                        </p>
+                      </details>
+                    </>
+                  )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+                  {q.code_snippet && (
+                    <pre className="overflow-x-auto rounded-xl border border-subtle bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-100">
+                      <code>{q.code_snippet}</code>
+                    </pre>
+                  )}
+
+                  {((q.rubric && q.rubric.length > 0) ||
+                    (q.follow_ups && q.follow_ups.length > 0)) && (
+                    <details className="surface-inset p-3 text-xs">
+                      <summary className="cursor-pointer font-semibold text-ink-secondary hover:text-ink">
+                        Interviewer Rubric ({q.rubric?.length ?? 0}) &amp; Follow-Up Probes (
+                        {q.follow_ups?.length ?? 0})
+                      </summary>
+                      <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+                        {q.rubric && q.rubric.length > 0 && (
+                          <div>
+                            <p className="font-semibold text-ink">Grading Signals:</p>
+                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink-secondary">
+                              {q.rubric.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {q.follow_ups && q.follow_ups.length > 0 && (
+                          <div>
+                            <p className="font-semibold text-ink">Likely Follow-Ups:</p>
+                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink-secondary">
+                              {q.follow_ups.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </details>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-medium text-slate-500">Covers:</span>
+                      <span className="text-[11px] font-medium text-muted">Covers:</span>
                       {q.requirement_ids.map((rId) => (
                         <span
                           key={rId}
-                          className="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700"
+                          className="rounded-md bg-elevated px-2 py-0.5 font-mono text-xs text-ink-secondary"
                         >
                           {rId}
                         </span>
@@ -514,51 +611,13 @@ export function QuestionBankSection({
                       <button
                         type="button"
                         onClick={() => onPracticeInMockCoach(q.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent transition hover:opacity-90"
                       >
-                        <MessageSquareCode className="h-3.5 w-3.5" />
+                        <MessageSquareCode className="h-3.5 w-3.5" aria-hidden="true" />
                         Practice in Mock Coach
                       </button>
                     )}
                   </div>
-
-                  {q.code_snippet && (
-                    <pre className="overflow-x-auto rounded-xl bg-slate-900 p-3.5 font-mono text-xs leading-relaxed text-slate-100">
-                      <code>{q.code_snippet}</code>
-                    </pre>
-                  )}
-
-                  {((q.rubric && q.rubric.length > 0) ||
-                    (q.follow_ups && q.follow_ups.length > 0)) && (
-                    <details className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
-                      <summary className="cursor-pointer font-semibold text-slate-700">
-                        Interviewer Rubric ({q.rubric?.length ?? 0}) &amp; Follow-Up Probes (
-                        {q.follow_ups?.length ?? 0})
-                      </summary>
-                      <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
-                        {q.rubric && q.rubric.length > 0 && (
-                          <div>
-                            <p className="font-semibold text-slate-800">Grading Signals:</p>
-                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-600">
-                              {q.rubric.map((item, i) => (
-                                <li key={i}>{item}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                        {q.follow_ups && q.follow_ups.length > 0 && (
-                          <div>
-                            <p className="font-semibold text-slate-800">Likely Follow-Ups:</p>
-                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-slate-600">
-                              {q.follow_ups.map((item, i) => (
-                                <li key={i}>{item}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                      </div>
-                    </details>
-                  )}
                 </div>
               </article>
             );

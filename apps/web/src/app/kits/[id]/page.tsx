@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthContext";
+import { useToast } from "@/components/ToastContext";
 import { CompanyBriefSection } from "@/components/kit/CompanyBriefSection";
 import { FlashcardsSection } from "@/components/kit/FlashcardsSection";
 import { LiveProgressPanel } from "@/components/kit/LiveProgressPanel";
@@ -55,23 +56,29 @@ type ActiveTab =
   | "practice"
   | "readiness";
 
-const TABS: Array<{ id: ActiveTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-  { id: "brief", label: "Company Brief", icon: BookOpen },
-  { id: "playbook", label: "Role Playbook", icon: Compass },
-  { id: "requirements", label: "Role & Coverage", icon: ListChecks },
-  { id: "questions", label: "Question Bank", icon: MessageSquare },
-  { id: "mock", label: "Mock Coach", icon: MessageSquareCode },
-  { id: "stories", label: "STAR Stories", icon: BookMarked },
-  { id: "flashcards", label: "Flashcards", icon: Layers },
-  { id: "schedule", label: "Schedule", icon: Calendar },
-  { id: "practice", label: "Flashcard Drill", icon: GraduationCap },
-  { id: "readiness", label: "Weak Spots & Print", icon: Flame },
+const TABS: Array<{
+  id: ActiveTab;
+  label: string;
+  group: "Research" | "Build" | "Practice";
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: "brief", label: "Company Brief", group: "Research", icon: BookOpen },
+  { id: "playbook", label: "Role Playbook", group: "Research", icon: Compass },
+  { id: "requirements", label: "Role & Coverage", group: "Research", icon: ListChecks },
+  { id: "questions", label: "Question Bank", group: "Build", icon: MessageSquare },
+  { id: "flashcards", label: "Flashcards", group: "Build", icon: Layers },
+  { id: "schedule", label: "Schedule", group: "Build", icon: Calendar },
+  { id: "mock", label: "Mock Coach", group: "Practice", icon: MessageSquareCode },
+  { id: "stories", label: "STAR Stories", group: "Practice", icon: BookMarked },
+  { id: "practice", label: "Flashcard Drill", group: "Practice", icon: GraduationCap },
+  { id: "readiness", label: "Weak Spots & Print", group: "Practice", icon: Flame },
 ];
 
 export default function KitWorkspacePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
+  const { pushToast } = useToast();
 
   const [kitDoc, setKitDoc] = useState<KitDocument | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,7 +126,6 @@ export default function KitWorkspacePage() {
         method: "PATCH",
         body: JSON.stringify(payload),
       });
-      // Preserve any edits typed while request was in flight
       setKitDoc((current) => {
         if (Object.keys(pendingPatchRef.current).length > 0 && current) {
           return { ...res.kitDoc, kit: current.kit, meta: current.meta };
@@ -155,22 +161,25 @@ export default function KitWorkspacePage() {
 
   if (authLoading || loading) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center text-slate-500">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        Loading kit workspace...
+      <div className="space-y-4">
+        <div className="h-8 w-48 animate-pulse rounded-lg bg-elevated" />
+        <div className="h-12 w-full animate-pulse rounded-xl bg-elevated" />
+        <div className="surface-card h-64 animate-pulse" />
       </div>
     );
   }
 
   if (error || !kitDoc) {
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-red-200 bg-white p-6 text-center">
-        <p className="text-sm font-medium text-red-700">{error || "Kit not found."}</p>
+      <div className="surface-card mx-auto max-w-xl border-rose-500/30 p-6 text-center">
+        <p className="text-sm font-medium text-rose-600 dark:text-rose-400">
+          {error || "Kit not found."}
+        </p>
         <Link
           href="/"
-          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline"
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to dashboard
         </Link>
       </div>
@@ -182,9 +191,9 @@ export default function KitWorkspacePage() {
       <div className="space-y-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to My Kits
         </Link>
         <LiveProgressPanel
@@ -199,7 +208,12 @@ export default function KitWorkspacePage() {
   const kit: KitData = kitDoc.kit;
   const meta: KitBuilderMeta | null = kitDoc.meta;
 
-  const updateLocalKit = (updater: (prev: KitData, prevMeta: KitBuilderMeta | null) => { kit: KitData; meta: KitBuilderMeta | null }) => {
+  const updateLocalKit = (
+    updater: (
+      prev: KitData,
+      prevMeta: KitBuilderMeta | null
+    ) => { kit: KitData; meta: KitBuilderMeta | null }
+  ) => {
     setKitDoc((curr) => {
       if (!curr || !curr.kit) return curr;
       const updated = updater(curr.kit, curr.meta);
@@ -213,7 +227,11 @@ export default function KitWorkspacePage() {
       meta: prevMeta
         ? {
             ...prevMeta,
-            companyBrief: { ...prevMeta.companyBrief, edited: true, updatedAt: new Date().toISOString() },
+            companyBrief: {
+              ...prevMeta.companyBrief,
+              edited: true,
+              updatedAt: new Date().toISOString(),
+            },
           }
         : null,
     }));
@@ -233,25 +251,27 @@ export default function KitWorkspacePage() {
         : null,
     }));
     schedulePatch({ company_brief: { pinned } }, true);
+    pushToast({
+      message: pinned ? "Company brief pinned" : "Company brief unpinned",
+      variant: "info",
+    });
   };
 
-  const handleRegenerateBrief = async () => {
-    const isPinned = meta?.companyBrief?.pinned ?? false;
-    if (isPinned && !window.confirm("This brief is pinned. Overwrite with a fresh crawl & synthesis?")) {
-      return;
-    }
+  const handleRegenerateBrief = async (forcePinned = false) => {
     await flushPatch();
     setRegeneratingBrief(true);
     setSaveError(null);
     try {
       const res = await apiFetch<{ kitDoc: KitDocument }>(`/api/kits/${id}/regenerate`, {
         method: "POST",
-        body: JSON.stringify({ section: "company_brief", forcePinnedBrief: isPinned }),
+        body: JSON.stringify({ section: "company_brief", forcePinnedBrief: forcePinned }),
       });
       setKitDoc(res.kitDoc);
       setSaveState("saved");
+      pushToast({ message: "Company brief regenerated", variant: "success" });
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : "Failed to regenerate brief.");
+      pushToast({ message: "Failed to regenerate brief", variant: "error" });
     } finally {
       setRegeneratingBrief(false);
     }
@@ -318,8 +338,10 @@ export default function KitWorkspacePage() {
       });
       setKitDoc(res.kitDoc);
       setSaveState("saved");
+      pushToast({ message: `Regenerated ${category} questions`, variant: "success" });
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : "Failed to regenerate category.");
+      pushToast({ message: `Failed to regenerate ${category}`, variant: "error" });
     } finally {
       setRegeneratingCat(null);
     }
@@ -386,8 +408,10 @@ export default function KitWorkspacePage() {
       });
       setKitDoc(res.kitDoc);
       setSaveState("saved");
+      pushToast({ message: `Schedule reallocated to ${days} day(s)`, variant: "success" });
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : "Failed to reallocate schedule.");
+      pushToast({ message: "Failed to reallocate schedule", variant: "error" });
     } finally {
       setRegeneratingSched(false);
     }
@@ -418,8 +442,10 @@ export default function KitWorkspacePage() {
       });
       setKitDoc(res.kitDoc);
       setSaveState("saved");
+      pushToast({ message: "Role Playbook generated", variant: "success" });
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : "Failed to generate playbook.");
+      pushToast({ message: "Failed to generate playbook", variant: "error" });
     } finally {
       setRegeneratingPlaybook(false);
     }
@@ -442,6 +468,10 @@ export default function KitWorkspacePage() {
       kit: prev,
       meta: prevMeta ? { ...prevMeta, mockAttempts: res.mockAttempts } : null,
     }));
+    pushToast({
+      message: `Evaluated (${res.entry.score}/5 — ${res.entry.verdict})`,
+      variant: "success",
+    });
     return res.entry;
   };
 
@@ -477,42 +507,44 @@ export default function KitWorkspacePage() {
         <div>
           <Link
             href="/"
-            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-900"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             All Kits
           </Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
             {kit.role.title}
           </h1>
-          <p className="text-sm text-slate-600">
-            {kit.source.company} · {kit.questions.length} questions · {kit.flashcards.length}{" "}
-            flashcards · {kit.schedule.days_available}-day plan
+          <p className="mt-0.5 text-sm text-ink-secondary">
+            {kit.source.company} · {kit.source.location} · {kit.questions.length} questions ·{" "}
+            {kit.flashcards.length} flashcards · {kit.schedule.days_available}-day plan
           </p>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
           {saveState === "saving" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-slate-600">
-              <Loader2 className="h-3 w-3 animate-spin" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-elevated px-3 py-1.5 font-medium text-ink-secondary">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               Saving changes...
             </span>
           )}
           {saveState === "saved" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-emerald-700">
-              <Check className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
               All changes saved
             </span>
           )}
           {saveError && (
-            <span className="rounded-full bg-red-50 px-3 py-1 text-red-700">{saveError}</span>
+            <span className="rounded-full bg-rose-500/15 px-3 py-1.5 font-medium text-rose-700 dark:text-rose-300">
+              {saveError}
+            </span>
           )}
         </div>
       </div>
 
       <nav
         aria-label="Kit sections"
-        className="no-print flex gap-1.5 overflow-x-auto border-b border-slate-200 pb-3"
+        className="no-print flex gap-1.5 overflow-x-auto border-b border-subtle pb-3"
       >
         {TABS.map((tab) => {
           const Icon = tab.icon;
@@ -522,13 +554,13 @@ export default function KitWorkspacePage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-indigo-500 ${
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                 active
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-white text-slate-700 border border-slate-200 hover:bg-slate-50"
+                  ? "bg-accent-solid text-white shadow-sm"
+                  : "border border-subtle bg-surface text-ink-secondary hover:bg-elevated hover:text-ink"
               }`}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
               {tab.label}
             </button>
           );
@@ -536,9 +568,9 @@ export default function KitWorkspacePage() {
       </nav>
 
       {!kit.playbook && (
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs text-indigo-900">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent-soft/60 px-4 py-3 text-xs text-ink">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 shrink-0 text-indigo-600" />
+            <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
             <span>
               Want expected interview rounds, curated study resources, and smart questions to ask
               the interviewer?
@@ -548,12 +580,12 @@ export default function KitWorkspacePage() {
             type="button"
             disabled={regeneratingPlaybook}
             onClick={() => void handleGeneratePlaybook()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+            className="btn-primary min-h-[38px] px-3.5 text-xs"
           >
             {regeneratingPlaybook ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             Generate Role Playbook
           </button>
@@ -568,7 +600,7 @@ export default function KitWorkspacePage() {
           regenerating={regeneratingBrief}
           onUpdateBrief={handleUpdateBrief}
           onTogglePin={handleToggleBriefPin}
-          onRegenerate={() => void handleRegenerateBrief()}
+          onRegenerate={(forcePinned) => void handleRegenerateBrief(forcePinned)}
         />
       )}
 
@@ -627,6 +659,7 @@ export default function KitWorkspacePage() {
 
       {activeTab === "schedule" && (
         <ScheduleSection
+          kitId={kitDoc._id}
           kit={kit}
           regenerating={regeneratingSched}
           onReallocateDays={(days) => void handleReallocateDays(days)}
