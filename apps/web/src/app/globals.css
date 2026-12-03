@@ -36,7 +36,13 @@
 
 @layer base {
   body {
-    @apply bg-canvas text-ink font-sans text-[15px] leading-relaxed antialiased transition-colors duration-200;
+    @apply bg-canvas text-ink font-sans text-base leading-relaxed antialiased transition-colors duration-200;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-tight;
   }
 
   :focus-visible {

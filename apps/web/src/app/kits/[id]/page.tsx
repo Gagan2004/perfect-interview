@@ -676,10 +676,10 @@ export default function KitWorkspacePage() {
 
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0">
-                  <h1 className="font-display text-lg font-semibold leading-snug tracking-tight text-ink">
+                  <h1 className="font-display text-xl font-semibold leading-snug tracking-tight text-ink">
                     {kit.role.title}
                   </h1>
-                  <p className="mt-0.5 text-sm font-medium text-ink-secondary">
+                  <p className="mt-0.5 text-[15px] font-medium text-ink-secondary">
                     {kit.source.company}
                   </p>
                   <p className="font-mono text-xs text-muted">{kit.source.location}</p>
@@ -731,7 +731,7 @@ export default function KitWorkspacePage() {
                           <button
                             type="button"
                             onClick={() => setActiveTab(item.id)}
-                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-sm font-medium transition ${
+                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-[15px] font-medium transition ${
                               active
                                 ? "bg-accent-soft font-semibold text-accent"
                                 : "text-ink-secondary hover:bg-elevated hover:text-ink"

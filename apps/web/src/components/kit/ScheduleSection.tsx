@@ -92,7 +92,7 @@ export function ScheduleSection({
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   Day {day.day}
                 </span>
-                <h3 className="truncate text-[15px] font-semibold text-ink">{day.focus}</h3>
+                <h3 className="truncate font-display text-base font-semibold text-ink">{day.focus}</h3>
               </div>
               <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -110,7 +110,7 @@ export function ScheduleSection({
                       <button
                         type="button"
                         onClick={() => toggleTask(key)}
-                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-sm leading-relaxed transition hover:bg-elevated ${
+                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[15px] leading-relaxed transition hover:bg-elevated ${
                           done ? "text-muted line-through" : "text-ink-secondary"
                         }`}
                       >

@@ -542,10 +542,10 @@ export function QuestionBankSection({
                     </>
                   ) : (
                     <>
-                      <p className="text-[15px] font-semibold leading-relaxed text-ink">
+                      <p className="text-base font-semibold leading-relaxed text-ink">
                         {q.prompt}
                       </p>
-                      <details className="surface-inset p-3.5 text-sm">
+                      <details className="surface-inset p-3.5 text-[15px]">
                         <summary className="cursor-pointer font-semibold text-ink-secondary hover:text-ink">
                           View Answer Outline
                         </summary>
