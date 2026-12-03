@@ -8,7 +8,6 @@ import {
   Loader2,
   MessageSquare,
   Send,
-  Sparkles,
 } from "lucide-react";
 import type { KitBuilderMeta, KitData, MockAttemptEntry } from "@/lib/types";
 
@@ -228,7 +227,7 @@ export function MockInterviewSection({
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <Send className="h-4 w-4" aria-hidden="true" />
                   Submit for Interviewer Feedback
                 </>
               )}

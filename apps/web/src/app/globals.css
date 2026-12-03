@@ -3,34 +3,34 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: 248 250 252;
+  --bg-canvas: 250 248 244;
   --bg-surface: 255 255 255;
-  --bg-elevated: 241 245 249;
-  --border-subtle: 226 232 240;
-  --border-strong: 203 213 225;
-  --text-primary: 15 23 42;
-  --text-secondary: 51 65 85;
-  --text-muted: 100 116 139;
-  --accent: 79 70 229;
-  --accent-solid: 79 70 229;
-  --accent-hover: 67 56 202;
-  --accent-soft: 238 242 255;
+  --bg-elevated: 243 240 234;
+  --border-subtle: 231 226 218;
+  --border-strong: 212 205 194;
+  --text-primary: 24 24 27;
+  --text-secondary: 63 63 70;
+  --text-muted: 113 113 122;
+  --accent: 13 115 92;
+  --accent-solid: 13 115 92;
+  --accent-hover: 10 92 73;
+  --accent-soft: 232 245 241;
   color-scheme: light;
 }
 
 .dark {
-  --bg-canvas: 9 13 22;
-  --bg-surface: 17 24 39;
-  --bg-elevated: 30 41 59;
-  --border-subtle: 31 41 55;
-  --border-strong: 51 65 85;
-  --text-primary: 248 250 252;
-  --text-secondary: 203 213 225;
-  --text-muted: 148 163 184;
-  --accent: 129 140 248;
-  --accent-solid: 79 70 229;
-  --accent-hover: 99 102 241;
-  --accent-soft: 30 27 75;
+  --bg-canvas: 14 16 19;
+  --bg-surface: 22 25 30;
+  --bg-elevated: 31 35 42;
+  --border-subtle: 40 45 53;
+  --border-strong: 58 65 77;
+  --text-primary: 244 241 235;
+  --text-secondary: 202 198 189;
+  --text-muted: 145 142 135;
+  --accent: 52 211 153;
+  --accent-solid: 13 115 92;
+  --accent-hover: 16 138 110;
+  --accent-soft: 16 44 37;
   color-scheme: dark;
 }
 
@@ -46,15 +46,15 @@
 
 @layer components {
   .surface-card {
-    @apply rounded-2xl border border-subtle bg-surface shadow-sm transition-colors duration-200;
+    @apply rounded-2xl border border-subtle bg-surface shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-colors duration-200 dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)];
   }
 
   .surface-inset {
-    @apply rounded-xl border border-subtle bg-elevated/70 transition-colors duration-200;
+    @apply rounded-xl border border-subtle bg-elevated/75 transition-colors duration-200;
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted shadow-sm transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60;
+    @apply w-full rounded-xl border border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted shadow-sm transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60;
   }
 
   .btn-primary {
@@ -64,6 +64,27 @@
   .btn-secondary {
     @apply inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink-secondary shadow-sm transition hover:bg-elevated hover:text-ink active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
   }
+
+  .kbd-chip {
+    @apply inline-flex items-center rounded-md border border-strong bg-elevated px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted;
+  }
+}
+
+.perspective-1000 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
 }
 
 @media (prefers-reduced-motion: reduce) {

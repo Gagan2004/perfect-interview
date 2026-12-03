@@ -9,7 +9,6 @@ import {
   HelpCircle,
   Loader2,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 import type { KitData, RoleArchetype } from "@/lib/types";
 
@@ -66,8 +65,8 @@ export function PlaybookSection({
   if (!playbook) {
     return (
       <section className="surface-card border-dashed border-accent/40 bg-accent-soft/40 p-8 text-center">
-        <Sparkles className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
-        <h2 className="mt-3 text-lg font-semibold text-ink">
+        <Compass className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
+        <h2 className="mt-3 font-serif text-xl font-medium text-ink">
           Practical Role Playbook Not Generated Yet
         </h2>
         <p className="mx-auto mt-1 max-w-lg text-sm text-ink-secondary">
@@ -87,7 +86,7 @@ export function PlaybookSection({
             </>
           ) : (
             <>
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
+              <Compass className="h-4 w-4" aria-hidden="true" />
               Generate Playbook &amp; Study Resources
             </>
           )}

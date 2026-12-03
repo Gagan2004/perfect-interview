@@ -1,9 +1,31 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertTriangle, ExternalLink, Loader2, Pin, PinOff, RefreshCw } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ExternalLink,
+  Globe,
+  Loader2,
+  Pencil,
+  Pin,
+  PinOff,
+  RefreshCw,
+} from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { KitBuilderMeta, KitData } from "@/lib/types";
+
+function formatDomainLabel(rawUrl: string): string {
+  try {
+    const u = new URL(rawUrl);
+    const path = u.pathname === "/" ? "" : u.pathname.replace(/\/$/, "");
+    return `${u.hostname.replace(/^www\./, "")}${path.slice(0, 28)}${
+      path.length > 28 ? "…" : ""
+    }`;
+  } catch {
+    return rawUrl.slice(0, 36);
+  }
+}
 
 export function CompanyBriefSection({
   kit,
@@ -24,6 +46,7 @@ export function CompanyBriefSection({
 }) {
   const briefMeta = meta?.companyBrief;
   const isPinned = briefMeta?.pinned ?? false;
+  const [editing, setEditing] = useState(false);
   const [confirmOverwrite, setConfirmOverwrite] = useState(false);
 
   const handleRegenerateClick = () => {
@@ -40,7 +63,7 @@ export function CompanyBriefSection({
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
           <div className="flex items-center gap-2 font-semibold">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
-            Honest Research Notes &amp; Gaps
+            Research Notes &amp; Gaps
           </div>
           <ul className="mt-1.5 list-disc space-y-1 pl-5 text-xs">
             {warnings.map((w, i) => (
@@ -50,23 +73,50 @@ export function CompanyBriefSection({
         </div>
       )}
 
-      <div className="surface-card p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-subtle pb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold text-ink">Company Brief</h2>
-            {briefMeta?.edited && (
-              <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
-                Edited
+      <div className="surface-card p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-subtle pb-5">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
+                Company Dossier
               </span>
-            )}
-            {isPinned && (
-              <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                Pinned
-              </span>
-            )}
+              {briefMeta?.edited && (
+                <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                  Edited
+                </span>
+              )}
+              {isPinned && (
+                <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                  Pinned
+                </span>
+              )}
+            </div>
+            <h2 className="mt-1 font-serif text-2xl font-medium text-ink">
+              {kit.source.company}
+            </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              className={`btn-secondary ${
+                editing ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" : ""
+              }`}
+            >
+              {editing ? (
+                <>
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  Done Editing
+                </>
+              ) : (
+                <>
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                  Edit Brief
+                </>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={() => onTogglePin(!isPinned)}
@@ -77,7 +127,7 @@ export function CompanyBriefSection({
               }`}
             >
               {isPinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
-              {isPinned ? "Unpin Brief" : "Pin Brief"}
+              {isPinned ? "Unpin" : "Pin"}
             </button>
 
             <button
@@ -91,103 +141,145 @@ export function CompanyBriefSection({
               ) : (
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              Regenerate Brief
+              Regenerate
             </button>
           </div>
         </div>
 
-        <div className="mt-5 grid gap-5">
-          <div>
-            <label
-              htmlFor="brief-summary"
-              className="block text-xs font-semibold uppercase tracking-wide text-muted"
-            >
-              Executive Summary
-            </label>
-            <textarea
-              id="brief-summary"
-              rows={3}
-              value={kit.company_brief.summary}
-              onChange={(e) => onUpdateBrief({ summary: e.target.value })}
-              className="input-field mt-1.5 leading-relaxed"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="brief-what"
-              className="block text-xs font-semibold uppercase tracking-wide text-muted"
-            >
-              What They Do
-            </label>
-            <textarea
-              id="brief-what"
-              rows={3}
-              value={kit.company_brief.what_they_do}
-              onChange={(e) => onUpdateBrief({ what_they_do: e.target.value })}
-              className="input-field mt-1.5 leading-relaxed"
-            />
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2">
+        {editing ? (
+          <div className="mt-6 grid gap-5">
             <div>
               <label
-                htmlFor="brief-hiring"
+                htmlFor="brief-summary"
                 className="block text-xs font-semibold uppercase tracking-wide text-muted"
               >
-                Discovered Hiring Process
+                Executive Summary
               </label>
               <textarea
-                id="brief-hiring"
+                id="brief-summary"
                 rows={3}
-                value={kit.company_brief.hiring_process ?? ""}
-                onChange={(e) => onUpdateBrief({ hiring_process: e.target.value })}
+                value={kit.company_brief.summary}
+                onChange={(e) => onUpdateBrief({ summary: e.target.value })}
                 className="input-field mt-1.5 leading-relaxed"
               />
             </div>
 
             <div>
               <label
-                htmlFor="brief-discussion"
+                htmlFor="brief-what"
                 className="block text-xs font-semibold uppercase tracking-wide text-muted"
               >
-                Public Interview Discussions
+                What They Do
               </label>
               <textarea
-                id="brief-discussion"
+                id="brief-what"
                 rows={3}
-                value={kit.company_brief.public_discussion ?? ""}
-                onChange={(e) => onUpdateBrief({ public_discussion: e.target.value })}
+                value={kit.company_brief.what_they_do}
+                onChange={(e) => onUpdateBrief({ what_they_do: e.target.value })}
                 className="input-field mt-1.5 leading-relaxed"
               />
             </div>
-          </div>
 
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-              Sources &amp; Crawled Pages ({kit.company_brief.sources.length})
-            </p>
-            {kit.company_brief.sources.length === 0 ? (
-              <p className="mt-1.5 text-xs italic text-muted">
-                No external pages could be retrieved for this company.
-              </p>
-            ) : (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {kit.company_brief.sources.map((src) => (
-                  <a
-                    key={src}
-                    href={src}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-subtle bg-elevated px-3 py-1 text-xs text-ink-secondary transition hover:border-accent hover:text-accent"
-                  >
-                    <span className="max-w-xs truncate">{src}</span>
-                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  </a>
-                ))}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="brief-hiring"
+                  className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                >
+                  Discovered Hiring Process
+                </label>
+                <textarea
+                  id="brief-hiring"
+                  rows={3}
+                  value={kit.company_brief.hiring_process ?? ""}
+                  onChange={(e) => onUpdateBrief({ hiring_process: e.target.value })}
+                  className="input-field mt-1.5 leading-relaxed"
+                />
               </div>
-            )}
+
+              <div>
+                <label
+                  htmlFor="brief-discussion"
+                  className="block text-xs font-semibold uppercase tracking-wide text-muted"
+                >
+                  Public Interview Discussions
+                </label>
+                <textarea
+                  id="brief-discussion"
+                  rows={3}
+                  value={kit.company_brief.public_discussion ?? ""}
+                  onChange={(e) => onUpdateBrief({ public_discussion: e.target.value })}
+                  className="input-field mt-1.5 leading-relaxed"
+                />
+              </div>
+            </div>
           </div>
+        ) : (
+          <div className="mt-6 space-y-6">
+            {/* Editorial Reading Layout */}
+            <div>
+              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                Executive Summary
+              </h3>
+              <p className="mt-2 max-w-3xl text-base leading-relaxed text-ink">
+                {kit.company_brief.summary}
+              </p>
+            </div>
+
+            <div className="grid gap-6 border-t border-subtle pt-6 md:grid-cols-2">
+              <div className="space-y-2">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  Product &amp; Business Model
+                </h3>
+                <p className="text-sm leading-relaxed text-ink-secondary">
+                  {kit.company_brief.what_they_do}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  Hiring Process &amp; Signals
+                </h3>
+                <p className="text-sm leading-relaxed text-ink-secondary">
+                  {kit.company_brief.hiring_process ||
+                    "No hiring process details discovered on the company website."}
+                </p>
+                {kit.company_brief.public_discussion && (
+                  <p className="surface-inset mt-2 p-3 text-xs leading-relaxed text-muted">
+                    <span className="font-semibold text-ink-secondary">Public Chatter: </span>
+                    {kit.company_brief.public_discussion}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-6 border-t border-subtle pt-5">
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Verified Sources ({kit.company_brief.sources.length})
+          </p>
+          {kit.company_brief.sources.length === 0 ? (
+            <p className="mt-1.5 text-xs italic text-muted">
+              No external pages could be retrieved for this company.
+            </p>
+          ) : (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {kit.company_brief.sources.map((src) => (
+                <a
+                  key={src}
+                  href={src}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-subtle bg-elevated px-3 py-1 text-xs text-ink-secondary transition hover:border-accent hover:text-accent"
+                >
+                  <Globe className="h-3 w-3 shrink-0 text-muted" aria-hidden="true" />
+                  <span>{formatDomainLabel(src)}</span>
+                  <ExternalLink className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ArrowRight,
   BookMarked,
   BookOpen,
   Calendar,
   Check,
+  ChevronDown,
+  Command,
   Compass,
   Flame,
   GraduationCap,
@@ -17,10 +20,11 @@ import {
   Loader2,
   MessageSquare,
   MessageSquareCode,
-  Sparkles,
 } from "lucide-react";
 import { useAuth } from "@/components/AuthContext";
+import { ReadinessRing } from "@/components/ReadinessRing";
 import { useToast } from "@/components/ToastContext";
+import { CommandPalette } from "@/components/kit/CommandPalette";
 import { CompanyBriefSection } from "@/components/kit/CompanyBriefSection";
 import { FlashcardsSection } from "@/components/kit/FlashcardsSection";
 import { LiveProgressPanel } from "@/components/kit/LiveProgressPanel";
@@ -33,6 +37,7 @@ import { ScheduleSection } from "@/components/kit/ScheduleSection";
 import { StoryBankSection, type StoryFeedbackResponse } from "@/components/kit/StoryBankSection";
 import { WeakSpotsAndPrintSection } from "@/components/kit/WeakSpotsAndPrintSection";
 import { apiFetch, ApiError } from "@/lib/api";
+import { computeKitReadiness } from "@/lib/readiness";
 import type {
   Flashcard,
   KitBuilderMeta,
@@ -48,30 +53,47 @@ type ActiveTab =
   | "brief"
   | "playbook"
   | "requirements"
+  | "schedule"
   | "questions"
-  | "mock"
   | "stories"
   | "flashcards"
-  | "schedule"
+  | "mock"
   | "practice"
   | "readiness";
 
-const TABS: Array<{
-  id: ActiveTab;
-  label: string;
-  group: "Research" | "Build" | "Practice";
-  icon: React.ComponentType<{ className?: string }>;
+const NAV_GROUPS: Array<{
+  group: "Understand" | "Prepare" | "Practice";
+  items: Array<{
+    id: ActiveTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }>;
 }> = [
-  { id: "brief", label: "Company Brief", group: "Research", icon: BookOpen },
-  { id: "playbook", label: "Role Playbook", group: "Research", icon: Compass },
-  { id: "requirements", label: "Role & Coverage", group: "Research", icon: ListChecks },
-  { id: "questions", label: "Question Bank", group: "Build", icon: MessageSquare },
-  { id: "flashcards", label: "Flashcards", group: "Build", icon: Layers },
-  { id: "schedule", label: "Schedule", group: "Build", icon: Calendar },
-  { id: "mock", label: "Mock Coach", group: "Practice", icon: MessageSquareCode },
-  { id: "stories", label: "STAR Stories", group: "Practice", icon: BookMarked },
-  { id: "practice", label: "Flashcard Drill", group: "Practice", icon: GraduationCap },
-  { id: "readiness", label: "Weak Spots & Print", group: "Practice", icon: Flame },
+  {
+    group: "Understand",
+    items: [
+      { id: "brief", label: "Company Dossier", icon: BookOpen },
+      { id: "playbook", label: "Role Playbook", icon: Compass },
+      { id: "requirements", label: "Requirements", icon: ListChecks },
+    ],
+  },
+  {
+    group: "Prepare",
+    items: [
+      { id: "schedule", label: "Study Schedule", icon: Calendar },
+      { id: "questions", label: "Question Bank", icon: MessageSquare },
+      { id: "stories", label: "STAR Stories", icon: BookMarked },
+      { id: "flashcards", label: "Flashcards", icon: Layers },
+    ],
+  },
+  {
+    group: "Practice",
+    items: [
+      { id: "mock", label: "Mock Coach", icon: MessageSquareCode },
+      { id: "practice", label: "Flashcard Drill", icon: GraduationCap },
+      { id: "readiness", label: "Readiness & Print", icon: Flame },
+    ],
+  },
 ];
 
 export default function KitWorkspacePage() {
@@ -84,6 +106,8 @@ export default function KitWorkspacePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("brief");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [regeneratingBrief, setRegeneratingBrief] = useState(false);
@@ -113,6 +137,17 @@ export default function KitWorkspacePage() {
       void fetchKit();
     }
   }, [authLoading, user, fetchKit]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const flushPatch = useCallback(async () => {
     const payload = pendingPatchRef.current;
@@ -159,12 +194,16 @@ export default function KitWorkspacePage() {
     };
   }, []);
 
+  const readiness = useMemo(() => {
+    if (!kitDoc?.kit) return { readinessScore: 0, weakSpots: [] };
+    return computeKitReadiness(kitDoc.kit, kitDoc.meta);
+  }, [kitDoc]);
+
   if (authLoading || loading) {
     return (
-      <div className="space-y-4">
-        <div className="h-8 w-48 animate-pulse rounded-lg bg-elevated" />
-        <div className="h-12 w-full animate-pulse rounded-xl bg-elevated" />
-        <div className="surface-card h-64 animate-pulse" />
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="h-96 animate-pulse rounded-2xl bg-elevated lg:col-span-3" />
+        <div className="h-96 animate-pulse rounded-2xl bg-elevated lg:col-span-9" />
       </div>
     );
   }
@@ -180,7 +219,7 @@ export default function KitWorkspacePage() {
           className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to dashboard
+          Back to dossiers
         </Link>
       </div>
     );
@@ -194,7 +233,7 @@ export default function KitWorkspacePage() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-secondary hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to My Kits
+          Back to Dossiers
         </Link>
         <LiveProgressPanel
           kitDoc={kitDoc}
@@ -207,6 +246,25 @@ export default function KitWorkspacePage() {
 
   const kit: KitData = kitDoc.kit;
   const meta: KitBuilderMeta | null = kitDoc.meta;
+
+  const badgeCountForTab = (tabId: ActiveTab): string | null => {
+    switch (tabId) {
+      case "requirements":
+        return String(kit.role.requirements.length);
+      case "schedule":
+        return `${kit.schedule.days_available}d`;
+      case "questions":
+        return String(kit.questions.length);
+      case "stories":
+        return String(meta?.storyBank?.length ?? 0);
+      case "flashcards":
+        return String(kit.flashcards.length);
+      case "readiness":
+        return `${readiness.readinessScore}%`;
+      default:
+        return null;
+    }
+  };
 
   const updateLocalKit = (
     updater: (
@@ -501,191 +559,369 @@ export default function KitWorkspacePage() {
     return res.feedback;
   };
 
+  const activeNavMeta = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === activeTab);
+
+  // Determine contextual recommended next action
+  const mockCount = Object.values(meta?.mockAttempts ?? {}).reduce((s, l) => s + l.length, 0);
+  const storyCount = meta?.storyBank?.length ?? 0;
+
   return (
-    <div className="space-y-6">
-      <div className="no-print flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+    <div className="space-y-5">
+      {/* Mobile Studio Header & Switcher (< lg) */}
+      <div className="no-print space-y-3 lg:hidden">
+        <div className="flex items-center justify-between gap-2">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            All Kits
+            Dossiers
           </Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-            {kit.role.title}
-          </h1>
-          <p className="mt-0.5 text-sm text-ink-secondary">
-            {kit.source.company} · {kit.source.location} · {kit.questions.length} questions ·{" "}
-            {kit.flashcards.length} flashcards · {kit.schedule.days_available}-day plan
-          </p>
+
+          <div className="flex items-center gap-2 text-xs">
+            {saveState === "saving" && (
+              <span className="inline-flex items-center gap-1 text-muted">
+                <Loader2 className="h-3 w-3 animate-spin" />
+                Saving
+              </span>
+            )}
+            {saveState === "saved" && (
+              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                <Check className="h-3 w-3" />
+                Saved
+              </span>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          {saveState === "saving" && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-elevated px-3 py-1.5 font-medium text-ink-secondary">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              Saving changes...
-            </span>
+        <div className="surface-card flex items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <h1 className="truncate font-serif text-xl font-medium text-ink">
+              {kit.role.title}
+            </h1>
+            <p className="truncate text-xs text-muted">
+              {kit.source.company} · {kit.schedule.days_available}d plan
+            </p>
+          </div>
+          <ReadinessRing percent={readiness.readinessScore} size={42} />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          className="surface-card flex min-h-[44px] w-full items-center justify-between px-4 py-2.5 text-sm font-semibold text-ink"
+        >
+          <span className="inline-flex items-center gap-2">
+            {activeNavMeta && <activeNavMeta.icon className="h-4 w-4 text-accent" />}
+            {activeNavMeta?.label}
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 text-muted transition-transform ${
+              mobileMenuOpen ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+
+        {mobileMenuOpen && (
+          <div className="surface-card space-y-3 p-3">
+            {NAV_GROUPS.map((grp) => (
+              <div key={grp.group}>
+                <p className="px-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  {grp.group}
+                </p>
+                <div className="mt-1 grid grid-cols-2 gap-1.5">
+                  {grp.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveTab(item.id);
+                          setMobileMenuOpen(false);
+                        }}
+                        className={`flex min-h-[40px] items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium ${
+                          active
+                            ? "bg-accent-solid text-white"
+                            : "bg-elevated/60 text-ink-secondary"
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5 truncate">
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Studio Workbench Layout */}
+      <div className="grid items-start gap-7 lg:grid-cols-12">
+        <aside className="no-print hidden lg:sticky lg:top-20 lg:col-span-3 lg:block">
+          <div className="surface-card space-y-5 p-4">
+            <div className="space-y-3 border-b border-subtle pb-4">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                All Dossiers
+              </Link>
+
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="min-w-0">
+                  <h1 className="font-serif text-lg font-medium leading-snug text-ink">
+                    {kit.role.title}
+                  </h1>
+                  <p className="mt-0.5 text-xs font-medium text-ink-secondary">
+                    {kit.source.company}
+                  </p>
+                  <p className="font-mono text-[11px] text-muted">{kit.source.location}</p>
+                </div>
+                <ReadinessRing percent={readiness.readinessScore} size={44} />
+              </div>
+
+              <div className="flex items-center justify-between text-[11px]">
+                {saveState === "saving" ? (
+                  <span className="inline-flex items-center gap-1 text-muted">
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Saving...
+                  </span>
+                ) : saveState === "error" ? (
+                  <span className="text-rose-600 dark:text-rose-400">
+                    {saveError || "Save error"}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                    <Check className="h-3 w-3" />
+                    Synced
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setPaletteOpen(true)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-elevated px-2 py-0.5 text-[10px] font-medium text-muted hover:text-ink"
+                >
+                  <Command className="h-2.5 w-2.5" aria-hidden="true" />
+                  <span>Ctrl+K</span>
+                </button>
+              </div>
+            </div>
+
+            <nav aria-label="Studio sections" className="space-y-4">
+              {NAV_GROUPS.map((grp) => (
+                <div key={grp.group}>
+                  <p className="px-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
+                    {grp.group}
+                  </p>
+                  <ul className="mt-1.5 space-y-1">
+                    {grp.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeTab === item.id;
+                      const count = badgeCountForTab(item.id);
+                      return (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab(item.id)}
+                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+                              active
+                                ? "bg-accent-soft font-semibold text-accent"
+                                : "text-ink-secondary hover:bg-elevated hover:text-ink"
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-2 truncate">
+                              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{item.label}</span>
+                            </span>
+                            {count && (
+                              <span className="font-mono text-[10px] text-muted">{count}</span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </nav>
+          </div>
+        </aside>
+
+        {/* Main Studio Content */}
+        <div className="min-w-0 space-y-5 lg:col-span-9">
+          {!kit.playbook ? (
+            <div className="no-print surface-card flex flex-wrap items-center justify-between gap-3 border-accent/30 bg-accent-soft/50 px-5 py-3.5 text-xs">
+              <div>
+                <p className="font-semibold text-ink">
+                  Recommended Next Step: Generate Role Playbook
+                </p>
+                <p className="mt-0.5 text-ink-secondary">
+                  Add expected interview rounds, curated study resources, and grounded questions
+                  to ask interviewers without altering your edits.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={regeneratingPlaybook}
+                onClick={() => void handleGeneratePlaybook()}
+                className="btn-primary min-h-[38px] px-3.5 text-xs"
+              >
+                {regeneratingPlaybook ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                Generate Playbook
+              </button>
+            </div>
+          ) : (
+            activeTab === "brief" &&
+            (storyCount === 0 || mockCount === 0) && (
+              <div className="no-print surface-inset flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
+                <span className="text-ink-secondary">
+                  <strong className="text-ink">Next Practical Step:</strong>{" "}
+                  {mockCount === 0
+                    ? "Test your first written answer against the interviewer rubric in Mock Coach."
+                    : "Map your first personal project story in STAR Stories."}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab(mockCount === 0 ? "mock" : "stories")}
+                  className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+                >
+                  {mockCount === 0 ? "Open Mock Coach" : "Open STAR Stories"}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )
           )}
-          {saveState === "saved" && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              All changes saved
-            </span>
+
+          {activeTab === "brief" && (
+            <CompanyBriefSection
+              kit={kit}
+              meta={meta}
+              warnings={kitDoc.warnings}
+              regenerating={regeneratingBrief}
+              onUpdateBrief={handleUpdateBrief}
+              onTogglePin={handleToggleBriefPin}
+              onRegenerate={(forcePinned) => void handleRegenerateBrief(forcePinned)}
+            />
           )}
-          {saveError && (
-            <span className="rounded-full bg-rose-500/15 px-3 py-1.5 font-medium text-rose-700 dark:text-rose-300">
-              {saveError}
-            </span>
+
+          {activeTab === "playbook" && (
+            <PlaybookSection
+              kit={kit}
+              regenerating={regeneratingPlaybook}
+              onGeneratePlaybook={() => void handleGeneratePlaybook()}
+            />
+          )}
+
+          {activeTab === "requirements" && <RoleRequirementsSection kit={kit} />}
+
+          {activeTab === "questions" && (
+            <QuestionBankSection
+              kit={kit}
+              meta={meta}
+              regeneratingCategory={regeneratingCat}
+              onChangeQuestions={handleChangeQuestions}
+              onTogglePin={handleToggleQuestionPin}
+              onRegenerateCategory={(cat) => void handleRegenerateCategory(cat)}
+              onPracticeInMockCoach={(qId) => {
+                setSelectedMockQId(qId);
+                setActiveTab("mock");
+              }}
+            />
+          )}
+
+          {activeTab === "mock" && (
+            <MockInterviewSection
+              kit={kit}
+              meta={meta}
+              selectedQuestionId={selectedMockQId}
+              onSelectQuestion={setSelectedMockQId}
+              onSubmitAnswer={handleSubmitMockAnswer}
+            />
+          )}
+
+          {activeTab === "stories" && (
+            <StoryBankSection
+              kit={kit}
+              meta={meta}
+              onChangeStories={handleChangeStories}
+              onCritiqueStory={handleCritiqueStory}
+            />
+          )}
+
+          {activeTab === "flashcards" && (
+            <FlashcardsSection
+              kit={kit}
+              meta={meta}
+              onChangeFlashcards={handleChangeFlashcards}
+              onTogglePin={handleToggleFlashcardPin}
+            />
+          )}
+
+          {activeTab === "schedule" && (
+            <ScheduleSection
+              kitId={kitDoc._id}
+              kit={kit}
+              regenerating={regeneratingSched}
+              onReallocateDays={(days) => void handleReallocateDays(days)}
+            />
+          )}
+
+          {activeTab === "practice" && (
+            <PracticeModeSection
+              kit={kit}
+              meta={meta}
+              weakSpotsOnly={weakSpotsOnly}
+              onToggleWeakSpotsOnly={setWeakSpotsOnly}
+              onRecordConfidence={handleRecordConfidence}
+            />
+          )}
+
+          {activeTab === "readiness" && (
+            <WeakSpotsAndPrintSection
+              kit={kit}
+              meta={meta}
+              onDrillWeakSpots={() => {
+                setWeakSpotsOnly(true);
+                setActiveTab("practice");
+              }}
+            />
           )}
         </div>
       </div>
 
-      <nav
-        aria-label="Kit sections"
-        className="no-print flex gap-1.5 overflow-x-auto border-b border-subtle pb-3"
-      >
-        {TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                active
-                  ? "bg-accent-solid text-white shadow-sm"
-                  : "border border-subtle bg-surface text-ink-secondary hover:bg-elevated hover:text-ink"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              {tab.label}
-            </button>
-          );
-        })}
-      </nav>
-
-      {!kit.playbook && (
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/30 bg-accent-soft/60 px-4 py-3 text-xs text-ink">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-            <span>
-              Want expected interview rounds, curated study resources, and smart questions to ask
-              the interviewer?
-            </span>
-          </div>
-          <button
-            type="button"
-            disabled={regeneratingPlaybook}
-            onClick={() => void handleGeneratePlaybook()}
-            className="btn-primary min-h-[38px] px-3.5 text-xs"
-          >
-            {regeneratingPlaybook ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            Generate Role Playbook
-          </button>
-        </div>
-      )}
-
-      {activeTab === "brief" && (
-        <CompanyBriefSection
-          kit={kit}
-          meta={meta}
-          warnings={kitDoc.warnings}
-          regenerating={regeneratingBrief}
-          onUpdateBrief={handleUpdateBrief}
-          onTogglePin={handleToggleBriefPin}
-          onRegenerate={(forcePinned) => void handleRegenerateBrief(forcePinned)}
-        />
-      )}
-
-      {activeTab === "playbook" && (
-        <PlaybookSection
-          kit={kit}
-          regenerating={regeneratingPlaybook}
-          onGeneratePlaybook={() => void handleGeneratePlaybook()}
-        />
-      )}
-
-      {activeTab === "requirements" && <RoleRequirementsSection kit={kit} />}
-
-      {activeTab === "questions" && (
-        <QuestionBankSection
-          kit={kit}
-          meta={meta}
-          regeneratingCategory={regeneratingCat}
-          onChangeQuestions={handleChangeQuestions}
-          onTogglePin={handleToggleQuestionPin}
-          onRegenerateCategory={(cat) => void handleRegenerateCategory(cat)}
-          onPracticeInMockCoach={(qId) => {
-            setSelectedMockQId(qId);
-            setActiveTab("mock");
-          }}
-        />
-      )}
-
-      {activeTab === "mock" && (
-        <MockInterviewSection
-          kit={kit}
-          meta={meta}
-          selectedQuestionId={selectedMockQId}
-          onSelectQuestion={setSelectedMockQId}
-          onSubmitAnswer={handleSubmitMockAnswer}
-        />
-      )}
-
-      {activeTab === "stories" && (
-        <StoryBankSection
-          kit={kit}
-          meta={meta}
-          onChangeStories={handleChangeStories}
-          onCritiqueStory={handleCritiqueStory}
-        />
-      )}
-
-      {activeTab === "flashcards" && (
-        <FlashcardsSection
-          kit={kit}
-          meta={meta}
-          onChangeFlashcards={handleChangeFlashcards}
-          onTogglePin={handleToggleFlashcardPin}
-        />
-      )}
-
-      {activeTab === "schedule" && (
-        <ScheduleSection
-          kitId={kitDoc._id}
-          kit={kit}
-          regenerating={regeneratingSched}
-          onReallocateDays={(days) => void handleReallocateDays(days)}
-        />
-      )}
-
-      {activeTab === "practice" && (
-        <PracticeModeSection
-          kit={kit}
-          meta={meta}
-          weakSpotsOnly={weakSpotsOnly}
-          onToggleWeakSpotsOnly={setWeakSpotsOnly}
-          onRecordConfidence={handleRecordConfidence}
-        />
-      )}
-
-      {activeTab === "readiness" && (
-        <WeakSpotsAndPrintSection
-          kit={kit}
-          meta={meta}
-          onDrillWeakSpots={() => {
-            setWeakSpotsOnly(true);
-            setActiveTab("practice");
-          }}
-        />
-      )}
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        kit={kit}
+        sectionActions={NAV_GROUPS.flatMap((g) =>
+          g.items.map((item) => ({
+            id: item.id,
+            label: item.label,
+            group: g.group,
+            onSelect: () => setActiveTab(item.id),
+          }))
+        )}
+        onJumpToMockQuestion={(qId) => {
+          setSelectedMockQId(qId);
+          setActiveTab("mock");
+        }}
+        onPrint={() => {
+          setActiveTab("readiness");
+          setTimeout(() => window.print(), 150);
+        }}
+      />
     </div>
   );
 }

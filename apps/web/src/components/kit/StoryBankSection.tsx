@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { CheckCircle2, FileCheck2, Loader2, Plus, Trash2 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { useToast } from "@/components/ToastContext";
 import type { KitBuilderMeta, KitData, StarStoryEntry } from "@/lib/types";
@@ -301,9 +301,9 @@ export function StoryBankSection({
                       {critiquingId === story.id ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                       ) : (
-                        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                        <FileCheck2 className="h-3.5 w-3.5" aria-hidden="true" />
                       )}
-                      AI Critique &amp; Tag
+                      Critique &amp; Tag
                     </button>
                     <button
                       type="button"
