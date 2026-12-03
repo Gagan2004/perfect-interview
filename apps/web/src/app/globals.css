@@ -36,7 +36,7 @@
 
 @layer base {
   body {
-    @apply bg-canvas text-ink font-sans antialiased transition-colors duration-200;
+    @apply bg-canvas text-ink font-sans text-[15px] leading-relaxed antialiased transition-colors duration-200;
   }
 
   :focus-visible {
@@ -54,19 +54,19 @@
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted shadow-sm transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60;
+    @apply w-full rounded-xl border border-strong bg-surface px-3.5 py-2.5 text-[15px] text-ink placeholder:text-muted shadow-sm transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:opacity-60;
   }
 
   .btn-primary {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent-solid px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-accent-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-accent-solid px-4 py-2 text-[15px] font-medium text-white shadow-sm transition hover:bg-accent-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
   }
 
   .btn-secondary {
-    @apply inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink-secondary shadow-sm transition hover:bg-elevated hover:text-ink active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
+    @apply inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-strong bg-surface px-3.5 py-2 text-sm font-medium text-ink-secondary shadow-sm transition hover:bg-elevated hover:text-ink active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55;
   }
 
   .kbd-chip {
-    @apply inline-flex items-center rounded-md border border-strong bg-elevated px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted;
+    @apply inline-flex items-center rounded-md border border-strong bg-elevated px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted;
   }
 }
 

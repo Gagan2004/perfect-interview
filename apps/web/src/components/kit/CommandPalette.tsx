@@ -131,7 +131,7 @@ export function CommandPalette({
 
         <div className="max-h-80 overflow-y-auto p-2">
           {actions.length === 0 ? (
-            <p className="py-8 text-center text-xs text-muted">
+            <p className="py-8 text-center text-sm text-muted">
               No matching sections or questions.
             </p>
           ) : (
@@ -141,28 +141,28 @@ export function CommandPalette({
                   <button
                     type="button"
                     onClick={item.onSelect}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-xs transition hover:bg-elevated"
+                    className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-elevated"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       {item.id === "action-theme" ? (
                         theme === "dark" ? (
-                          <Sun className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                          <Sun className="h-4 w-4 shrink-0 text-amber-400" />
                         ) : (
-                          <Moon className="h-3.5 w-3.5 shrink-0 text-accent" />
+                          <Moon className="h-4 w-4 shrink-0 text-accent" />
                         )
                       ) : item.id === "action-print" ? (
-                        <Printer className="h-3.5 w-3.5 shrink-0 text-accent" />
+                        <Printer className="h-4 w-4 shrink-0 text-accent" />
                       ) : (
-                        <Command className="h-3.5 w-3.5 shrink-0 text-muted" />
+                        <Command className="h-4 w-4 shrink-0 text-muted" />
                       )}
                       <span className="truncate font-medium text-ink">{item.label}</span>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
                       {item.hint && (
-                        <span className="font-mono text-[10px] text-muted">{item.hint}</span>
+                        <span className="font-mono text-xs text-muted">{item.hint}</span>
                       )}
-                      <span className="rounded-md bg-elevated px-2 py-0.5 text-[10px] font-medium text-muted">
+                      <span className="rounded-md bg-elevated px-2 py-0.5 text-[11px] font-medium text-muted">
                         {item.category}
                       </span>
                     </div>
@@ -173,7 +173,7 @@ export function CommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-subtle bg-elevated/50 px-4 py-2 text-[11px] text-muted">
+        <div className="flex items-center justify-between border-t border-subtle bg-elevated/50 px-4 py-2 text-xs text-muted">
           <span>Click any item to jump immediately</span>
           <span className="kbd-chip">Esc to close</span>
         </div>

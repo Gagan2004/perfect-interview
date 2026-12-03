@@ -66,10 +66,10 @@ export function PlaybookSection({
     return (
       <section className="surface-card border-dashed border-accent/40 bg-accent-soft/40 p-8 text-center">
         <Compass className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
-        <h2 className="mt-3 font-serif text-xl font-medium text-ink">
+        <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink">
           Practical Role Playbook Not Generated Yet
         </h2>
-        <p className="mx-auto mt-1 max-w-lg text-sm text-ink-secondary">
+        <p className="mx-auto mt-1.5 max-w-lg text-[15px] leading-relaxed text-ink-secondary">
           Generate expected interview rounds, curated hands-on study resources, and grounded
           questions to ask interviewers—without touching your existing questions or edits.
         </p>
@@ -103,9 +103,9 @@ export function PlaybookSection({
         <div className="max-w-3xl">
           <div className="flex items-center gap-2">
             <Compass className="h-5 w-5 text-accent" aria-hidden="true" />
-            <h2 className="text-lg font-semibold text-ink">{tactics.title}</h2>
+            <h2 className="font-display text-xl font-semibold tracking-tight text-ink">{tactics.title}</h2>
           </div>
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-secondary">
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-ink-secondary">
             {tactics.points.map((pt, i) => (
               <li key={i}>{pt}</li>
             ))}
@@ -127,19 +127,19 @@ export function PlaybookSection({
       </div>
 
       <div className="surface-card p-6">
-        <h3 className="text-base font-semibold text-ink">
+        <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
           Expected Interview Loop ({playbook.interview_rounds.length} rounds)
         </h3>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {playbook.interview_rounds.map((r, idx) => (
             <div key={idx} className="surface-inset p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-ink">
+                <span className="text-[15px] font-semibold text-ink">
                   {idx + 1}. {r.round}
                 </span>
                 <div className="flex items-center gap-1.5">
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase ${
                       r.inferred
                         ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
                         : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
@@ -148,13 +148,13 @@ export function PlaybookSection({
                     {r.inferred ? "Standard Inferred" : "Site Verified"}
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs text-muted">
-                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                     {r.duration_minutes}m
                   </span>
                 </div>
               </div>
-              <p className="mt-1.5 text-xs font-semibold text-accent">{r.format}</p>
-              <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">{r.focus}</p>
+              <p className="mt-1.5 text-sm font-semibold text-accent">{r.format}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{r.focus}</p>
             </div>
           ))}
         </div>
@@ -163,7 +163,7 @@ export function PlaybookSection({
       <div className="surface-card p-6">
         <div className="flex items-center gap-2">
           <BookOpenCheck className="h-5 w-5 text-emerald-500" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-ink">
+          <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
             Hands-On Study Resources &amp; Drills
           </h3>
         </div>
@@ -171,7 +171,7 @@ export function PlaybookSection({
           {playbook.study_resources.map((res, idx) => (
             <div key={idx} className="surface-inset p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h4 className="text-sm font-semibold text-ink">{res.topic}</h4>
+                <h4 className="text-[15px] font-semibold text-ink">{res.topic}</h4>
                 <div className="flex flex-wrap gap-1">
                   {res.requirement_ids.map((rId) => (
                     <span
@@ -183,13 +183,13 @@ export function PlaybookSection({
                   ))}
                 </div>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
                 <span className="font-semibold text-ink">Action:</span> {res.action}
               </p>
-              <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs">
+              <div className="mt-2.5 flex flex-wrap items-center gap-3 text-sm">
                 <span className="text-muted">
                   Study search:{" "}
-                  <code className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-ink-secondary border border-subtle">
+                  <code className="rounded-md border border-subtle bg-surface px-2 py-0.5 font-mono text-xs text-ink-secondary">
                     {res.resource_query}
                   </code>
                 </span>
@@ -201,7 +201,7 @@ export function PlaybookSection({
                     className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
                   >
                     Verified Docs/Source
-                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   </a>
                 )}
               </div>
@@ -213,18 +213,18 @@ export function PlaybookSection({
       <div className="surface-card p-6">
         <div className="flex items-center gap-2">
           <HelpCircle className="h-5 w-5 text-accent" aria-hidden="true" />
-          <h3 className="text-base font-semibold text-ink">
+          <h3 className="font-display text-lg font-semibold tracking-tight text-ink">
             Smart Questions to Ask the Interviewer
           </h3>
         </div>
         <div className="mt-4 space-y-3">
           {playbook.questions_to_ask.map((qa, idx) => (
             <div key={idx} className="surface-inset p-4">
-              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold uppercase text-accent">
+              <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold uppercase text-accent">
                 Ask {qa.target}
               </span>
-              <p className="mt-2 text-sm font-semibold text-ink">{qa.question}</p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+              <p className="mt-2 text-[15px] font-semibold text-ink">{qa.question}</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
                 <span className="font-semibold text-ink">Why it lands:</span> {qa.why_it_lands}
               </p>
             </div>

@@ -52,7 +52,7 @@ export function ReadinessRing({
           className={`${toneClass} transition-all duration-300`}
         />
       </svg>
-      <span className="absolute font-mono text-[10px] font-semibold text-ink">
+      <span className="absolute font-mono text-[11px] font-semibold text-ink">
         {clamped}%
       </span>
     </div>

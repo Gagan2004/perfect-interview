@@ -92,7 +92,7 @@ export function ScheduleSection({
                   <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
                   Day {day.day}
                 </span>
-                <h3 className="truncate text-sm font-semibold text-ink">{day.focus}</h3>
+                <h3 className="truncate text-[15px] font-semibold text-ink">{day.focus}</h3>
               </div>
               <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted">
                 <Clock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -110,14 +110,14 @@ export function ScheduleSection({
                       <button
                         type="button"
                         onClick={() => toggleTask(key)}
-                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-1 text-left text-xs transition hover:bg-elevated ${
+                        className={`flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-sm leading-relaxed transition hover:bg-elevated ${
                           done ? "text-muted line-through" : "text-ink-secondary"
                         }`}
                       >
                         {done ? (
-                          <CheckSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
+                          <CheckSquare className="mt-1 h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
                         ) : (
-                          <Square className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" aria-hidden="true" />
+                          <Square className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                         )}
                         <span>{task}</span>
                       </button>
@@ -156,7 +156,7 @@ export function ScheduleSection({
               const q = qMap.get(qId);
               if (!q) return null;
               return (
-                <div className="mt-3 rounded-xl border border-accent/25 bg-accent-soft/50 p-3.5 text-xs">
+                <div className="mt-3 rounded-xl border border-accent/25 bg-accent-soft/50 p-4 text-sm">
                   <p className="font-semibold text-ink">{q.prompt}</p>
                   <p className="mt-1.5 leading-relaxed text-ink-secondary">{q.answer_outline}</p>
                 </div>

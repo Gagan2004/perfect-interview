@@ -596,10 +596,10 @@ export default function KitWorkspacePage() {
 
         <div className="surface-card flex items-center justify-between gap-3 p-4">
           <div className="min-w-0">
-            <h1 className="truncate font-serif text-xl font-medium text-ink">
+            <h1 className="truncate font-display text-lg font-semibold tracking-tight text-ink">
               {kit.role.title}
             </h1>
-            <p className="truncate text-xs text-muted">
+            <p className="truncate text-sm text-muted">
               {kit.source.company} · {kit.schedule.days_available}d plan
             </p>
           </div>
@@ -626,7 +626,7 @@ export default function KitWorkspacePage() {
           <div className="surface-card space-y-3 p-3">
             {NAV_GROUPS.map((grp) => (
               <div key={grp.group}>
-                <p className="px-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
+                <p className="px-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                   {grp.group}
                 </p>
                 <div className="mt-1 grid grid-cols-2 gap-1.5">
@@ -641,7 +641,7 @@ export default function KitWorkspacePage() {
                           setActiveTab(item.id);
                           setMobileMenuOpen(false);
                         }}
-                        className={`flex min-h-[40px] items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium ${
+                        className={`flex min-h-[40px] items-center justify-between rounded-xl px-2.5 py-2 text-sm font-medium ${
                           active
                             ? "bg-accent-solid text-white"
                             : "bg-elevated/60 text-ink-secondary"
@@ -668,7 +668,7 @@ export default function KitWorkspacePage() {
             <div className="space-y-3 border-b border-subtle pb-4">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1 text-xs font-medium text-muted hover:text-ink"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 All Dossiers
@@ -676,18 +676,18 @@ export default function KitWorkspacePage() {
 
               <div className="flex items-start justify-between gap-2.5">
                 <div className="min-w-0">
-                  <h1 className="font-serif text-lg font-medium leading-snug text-ink">
+                  <h1 className="font-display text-lg font-semibold leading-snug tracking-tight text-ink">
                     {kit.role.title}
                   </h1>
-                  <p className="mt-0.5 text-xs font-medium text-ink-secondary">
+                  <p className="mt-0.5 text-sm font-medium text-ink-secondary">
                     {kit.source.company}
                   </p>
-                  <p className="font-mono text-[11px] text-muted">{kit.source.location}</p>
+                  <p className="font-mono text-xs text-muted">{kit.source.location}</p>
                 </div>
                 <ReadinessRing percent={readiness.readinessScore} size={44} />
               </div>
 
-              <div className="flex items-center justify-between text-[11px]">
+              <div className="flex items-center justify-between text-xs">
                 {saveState === "saving" ? (
                   <span className="inline-flex items-center gap-1 text-muted">
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -699,7 +699,7 @@ export default function KitWorkspacePage() {
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
-                    <Check className="h-3 w-3" />
+                    <Check className="h-3.5 w-3.5" />
                     Synced
                   </span>
                 )}
@@ -707,7 +707,7 @@ export default function KitWorkspacePage() {
                 <button
                   type="button"
                   onClick={() => setPaletteOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-elevated px-2 py-0.5 text-[10px] font-medium text-muted hover:text-ink"
+                  className="inline-flex items-center gap-1 rounded-lg border border-subtle bg-elevated px-2 py-0.5 font-mono text-[11px] font-medium text-muted hover:text-ink"
                 >
                   <Command className="h-2.5 w-2.5" aria-hidden="true" />
                   <span>Ctrl+K</span>
@@ -718,7 +718,7 @@ export default function KitWorkspacePage() {
             <nav aria-label="Studio sections" className="space-y-4">
               {NAV_GROUPS.map((grp) => (
                 <div key={grp.group}>
-                  <p className="px-2.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  <p className="px-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
                     {grp.group}
                   </p>
                   <ul className="mt-1.5 space-y-1">
@@ -731,18 +731,18 @@ export default function KitWorkspacePage() {
                           <button
                             type="button"
                             onClick={() => setActiveTab(item.id)}
-                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+                            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-sm font-medium transition ${
                               active
                                 ? "bg-accent-soft font-semibold text-accent"
                                 : "text-ink-secondary hover:bg-elevated hover:text-ink"
                             }`}
                           >
                             <span className="inline-flex items-center gap-2 truncate">
-                              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                               <span className="truncate">{item.label}</span>
                             </span>
                             {count && (
-                              <span className="font-mono text-[10px] text-muted">{count}</span>
+                              <span className="font-mono text-xs text-muted">{count}</span>
                             )}
                           </button>
                         </li>
@@ -758,7 +758,7 @@ export default function KitWorkspacePage() {
         {/* Main Studio Content */}
         <div className="min-w-0 space-y-5 lg:col-span-9">
           {!kit.playbook ? (
-            <div className="no-print surface-card flex flex-wrap items-center justify-between gap-3 border-accent/30 bg-accent-soft/50 px-5 py-3.5 text-xs">
+            <div className="no-print surface-card flex flex-wrap items-center justify-between gap-3 border-accent/30 bg-accent-soft/50 px-5 py-4 text-sm">
               <div>
                 <p className="font-semibold text-ink">
                   Recommended Next Step: Generate Role Playbook
@@ -772,7 +772,7 @@ export default function KitWorkspacePage() {
                 type="button"
                 disabled={regeneratingPlaybook}
                 onClick={() => void handleGeneratePlaybook()}
-                className="btn-primary min-h-[38px] px-3.5 text-xs"
+                className="btn-primary min-h-[38px] px-3.5 text-sm"
               >
                 {regeneratingPlaybook ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

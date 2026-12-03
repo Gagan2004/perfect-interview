@@ -44,7 +44,7 @@ export default function RegisterPage() {
         <div className="lg:col-span-5">
           <div className="surface-card p-6 sm:p-8">
             <div className="mb-6">
-              <h2 className="font-serif text-2xl font-medium tracking-tight text-ink">
+              <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
                 Create your workspace
               </h2>
               <p className="mt-1 text-sm text-muted">

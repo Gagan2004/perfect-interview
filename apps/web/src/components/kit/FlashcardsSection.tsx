@@ -286,8 +286,8 @@ export function FlashcardsSection({
                   </>
                 ) : (
                   <div className="space-y-2">
-                    <p className="text-sm font-semibold leading-snug text-ink">{fc.front}</p>
-                    <p className="surface-inset p-3 text-xs leading-relaxed text-ink-secondary">
+                    <p className="text-[15px] font-semibold leading-snug text-ink">{fc.front}</p>
+                    <p className="surface-inset p-3 text-sm leading-relaxed text-ink-secondary">
                       {fc.back}
                     </p>
                   </div>

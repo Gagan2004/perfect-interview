@@ -23,10 +23,10 @@ export function WeakSpotsAndPrintSection({
         <div className="surface-card flex items-center gap-4 p-5">
           <ReadinessRing percent={analysis.readinessScore} size={64} strokeWidth={5} />
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-wide text-muted">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wide text-muted">
               Readiness Score
             </p>
-            <p className="mt-0.5 text-xs text-ink-secondary">
+            <p className="mt-0.5 text-sm text-ink-secondary">
               Weighted by must-haves, flashcards &amp; mock scores
             </p>
           </div>
@@ -34,8 +34,10 @@ export function WeakSpotsAndPrintSection({
 
         <div className="surface-card flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center md:col-span-2">
           <div>
-            <h2 className="text-base font-semibold text-ink">Actionable Prep Tools</h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+            <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
+              Actionable Prep Tools
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
               Drill your lowest-confidence requirements or print a condensed 1-page interview
               cheat sheet for final review.
             </p>
@@ -44,7 +46,7 @@ export function WeakSpotsAndPrintSection({
             <button
               type="button"
               onClick={onDrillWeakSpots}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-rose-700"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700"
             >
               <Flame className="h-3.5 w-3.5" aria-hidden="true" />
               Drill Weak Spots
@@ -92,11 +94,11 @@ export function WeakSpotsAndPrintSection({
                       {ws.priority}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-ink">{ws.text}</p>
+                  <p className="mt-1 text-[15px] text-ink">{ws.text}</p>
                 </div>
 
-                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-amber-800 dark:text-amber-300">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-amber-800 dark:text-amber-300">
+                  <AlertTriangle className="h-4 w-4 text-amber-500" aria-hidden="true" />
                   {ws.reason}
                 </span>
               </div>
@@ -111,7 +113,7 @@ export function WeakSpotsAndPrintSection({
           <p className="text-[11px] font-semibold uppercase tracking-wider text-accent print:text-indigo-700">
             1-Page Interview Cheat Sheet
           </p>
-          <h2 className="text-xl font-bold text-ink print:text-slate-900">
+          <h2 className="font-display text-xl font-bold tracking-tight text-ink print:text-slate-900">
             {kit.role.title} — {kit.source.company}
           </h2>
           <p className="text-xs text-muted print:text-slate-600">

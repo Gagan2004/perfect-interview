@@ -542,10 +542,10 @@ export function QuestionBankSection({
                     </>
                   ) : (
                     <>
-                      <p className="text-sm font-semibold leading-relaxed text-ink">
+                      <p className="text-[15px] font-semibold leading-relaxed text-ink">
                         {q.prompt}
                       </p>
-                      <details className="surface-inset p-3 text-xs">
+                      <details className="surface-inset p-3.5 text-sm">
                         <summary className="cursor-pointer font-semibold text-ink-secondary hover:text-ink">
                           View Answer Outline
                         </summary>
@@ -557,14 +557,14 @@ export function QuestionBankSection({
                   )}
 
                   {q.code_snippet && (
-                    <pre className="overflow-x-auto rounded-xl border border-subtle bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-100">
+                    <pre className="overflow-x-auto rounded-xl border border-subtle bg-slate-950 p-3.5 font-mono text-[13px] leading-relaxed text-slate-100">
                       <code>{q.code_snippet}</code>
                     </pre>
                   )}
 
                   {((q.rubric && q.rubric.length > 0) ||
                     (q.follow_ups && q.follow_ups.length > 0)) && (
-                    <details className="surface-inset p-3 text-xs">
+                    <details className="surface-inset p-3.5 text-sm">
                       <summary className="cursor-pointer font-semibold text-ink-secondary hover:text-ink">
                         Interviewer Rubric ({q.rubric?.length ?? 0}) &amp; Follow-Up Probes (
                         {q.follow_ups?.length ?? 0})
@@ -573,7 +573,7 @@ export function QuestionBankSection({
                         {q.rubric && q.rubric.length > 0 && (
                           <div>
                             <p className="font-semibold text-ink">Grading Signals:</p>
-                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink-secondary">
+                            <ul className="mt-1 list-disc space-y-1 pl-4 text-ink-secondary">
                               {q.rubric.map((item, i) => (
                                 <li key={i}>{item}</li>
                               ))}
@@ -583,7 +583,7 @@ export function QuestionBankSection({
                         {q.follow_ups && q.follow_ups.length > 0 && (
                           <div>
                             <p className="font-semibold text-ink">Likely Follow-Ups:</p>
-                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink-secondary">
+                            <ul className="mt-1 list-disc space-y-1 pl-4 text-ink-secondary">
                               {q.follow_ups.map((item, i) => (
                                 <li key={i}>{item}</li>
                               ))}
@@ -596,7 +596,7 @@ export function QuestionBankSection({
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-medium text-muted">Covers:</span>
+                      <span className="text-xs font-medium text-muted">Covers:</span>
                       {q.requirement_ids.map((rId) => (
                         <span
                           key={rId}
@@ -611,7 +611,7 @@ export function QuestionBankSection({
                       <button
                         type="button"
                         onClick={() => onPracticeInMockCoach(q.id)}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent transition hover:opacity-90"
+                        className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-accent/30 bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent transition hover:opacity-90"
                       >
                         <MessageSquareCode className="h-3.5 w-3.5" aria-hidden="true" />
                         Practice in Mock Coach

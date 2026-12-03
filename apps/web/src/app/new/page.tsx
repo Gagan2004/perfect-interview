@@ -132,10 +132,10 @@ export default function NewKitPage() {
         <p className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
           New Dossier
         </p>
-        <h1 className="mt-1 font-serif text-3xl font-medium tracking-tight text-ink">
+        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
           Build an Interview Prep Dossier
         </h1>
-        <p className="mt-1 text-sm text-ink-secondary">
+        <p className="mt-1.5 text-[15px] text-ink-secondary">
           Paste a job description and company website. Our multi-pass pipeline verifies every
           must-have requirement against real site research.
         </p>
@@ -153,7 +153,7 @@ export default function NewKitPage() {
               role="tab"
               aria-selected={mode === "single"}
               onClick={() => setMode("single")}
-              className={`min-h-[38px] rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+              className={`min-h-[38px] rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
                 mode === "single"
                   ? "bg-accent-solid text-white"
                   : "text-ink-secondary hover:text-ink"
@@ -166,7 +166,7 @@ export default function NewKitPage() {
               role="tab"
               aria-selected={mode === "batch"}
               onClick={() => setMode("batch")}
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
                 mode === "batch"
                   ? "bg-accent-solid text-white"
                   : "text-ink-secondary hover:text-ink"
@@ -233,7 +233,7 @@ export default function NewKitPage() {
                         key={preset}
                         type="button"
                         onClick={() => setDays(preset)}
-                        className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-medium transition ${
+                        className={`rounded-md px-2.5 py-0.5 font-mono text-xs font-medium transition ${
                           days === preset
                             ? "bg-accent-soft text-accent"
                             : "bg-elevated text-muted hover:text-ink"
@@ -254,7 +254,7 @@ export default function NewKitPage() {
                   >
                     Job Description
                   </label>
-                  <span className="font-mono text-[11px] text-muted">
+                  <span className="font-mono text-xs text-muted">
                     {jdChars} chars
                     {jdChars > 0 && jdChars < 120 ? " (brief — strictly honest)" : ""}
                   </span>
@@ -432,10 +432,10 @@ export default function NewKitPage() {
         <aside className="space-y-4 lg:col-span-4">
           {mode === "single" && (
             <div className="surface-card p-5">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
                 Quick Presets
               </p>
-              <p className="mt-1 text-xs text-ink-secondary">
+              <p className="mt-1 text-sm text-ink-secondary">
                 Load a sample posting to test the pipeline:
               </p>
               <div className="mt-3 flex flex-col gap-2">
@@ -451,7 +451,7 @@ export default function NewKitPage() {
                     className="btn-secondary justify-between text-left"
                   >
                     <span>{p.label}</span>
-                    <span className="font-mono text-[10px] text-muted">{p.days}d</span>
+                    <span className="font-mono text-xs text-muted">{p.days}d</span>
                   </button>
                 ))}
               </div>
@@ -459,10 +459,10 @@ export default function NewKitPage() {
           )}
 
           <div className="surface-card p-5">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
               What Happens Next
             </p>
-            <ol className="mt-3 space-y-2.5 text-xs text-ink-secondary">
+            <ol className="mt-3 space-y-2.5 text-sm leading-relaxed text-ink-secondary">
               {[
                 "Extract must-have & nice-to-have requirements without invention.",
                 "Crawl & rank company pages (careers, handbook, docs, case studies).",

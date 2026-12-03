@@ -77,21 +77,21 @@ export function CompanyBriefSection({
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-subtle pb-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
+              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
                 Company Dossier
               </span>
               {briefMeta?.edited && (
-                <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                <span className="rounded-full bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
                   Edited
                 </span>
               )}
               {isPinned && (
-                <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
                   Pinned
                 </span>
               )}
             </div>
-            <h2 className="mt-1 font-serif text-2xl font-medium text-ink">
+            <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               {kit.source.company}
             </h2>
           </div>
@@ -218,7 +218,7 @@ export function CompanyBriefSection({
           <div className="mt-6 space-y-6">
             {/* Editorial Reading Layout */}
             <div>
-              <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
                 Executive Summary
               </h3>
               <p className="mt-2 max-w-3xl text-base leading-relaxed text-ink">
@@ -228,24 +228,24 @@ export function CompanyBriefSection({
 
             <div className="grid gap-6 border-t border-subtle pt-6 md:grid-cols-2">
               <div className="space-y-2">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
                   Product &amp; Business Model
                 </h3>
-                <p className="text-sm leading-relaxed text-ink-secondary">
+                <p className="text-[15px] leading-relaxed text-ink-secondary">
                   {kit.company_brief.what_they_do}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
                   Hiring Process &amp; Signals
                 </h3>
-                <p className="text-sm leading-relaxed text-ink-secondary">
+                <p className="text-[15px] leading-relaxed text-ink-secondary">
                   {kit.company_brief.hiring_process ||
                     "No hiring process details discovered on the company website."}
                 </p>
                 {kit.company_brief.public_discussion && (
-                  <p className="surface-inset mt-2 p-3 text-xs leading-relaxed text-muted">
+                  <p className="surface-inset mt-2 p-3 text-sm leading-relaxed text-muted">
                     <span className="font-semibold text-ink-secondary">Public Chatter: </span>
                     {kit.company_brief.public_discussion}
                   </p>
@@ -256,11 +256,11 @@ export function CompanyBriefSection({
         )}
 
         <div className="mt-6 border-t border-subtle pt-5">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-muted">
+          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-muted">
             Verified Sources ({kit.company_brief.sources.length})
           </p>
           {kit.company_brief.sources.length === 0 ? (
-            <p className="mt-1.5 text-xs italic text-muted">
+            <p className="mt-1.5 text-sm italic text-muted">
               No external pages could be retrieved for this company.
             </p>
           ) : (

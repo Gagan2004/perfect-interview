@@ -140,7 +140,7 @@ export function MockInterviewSection({
                     <span className="text-muted">Unattempted</span>
                   )}
                 </div>
-                <p className="mt-1 line-clamp-2 text-xs font-medium text-ink">
+                <p className="mt-1.5 line-clamp-2 text-sm font-medium text-ink">
                   {q.prompt}
                 </p>
               </button>
@@ -176,12 +176,12 @@ export function MockInterviewSection({
             </button>
           </div>
 
-          <h3 className="mt-4 text-base font-semibold leading-snug text-ink">
+          <h3 className="mt-4 font-display text-lg font-semibold leading-snug tracking-tight text-ink">
             {activeQuestion.prompt}
           </h3>
 
           {activeQuestion.code_snippet && (
-            <pre className="mt-3 overflow-x-auto rounded-xl border border-subtle bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100">
+            <pre className="mt-3 overflow-x-auto rounded-xl border border-subtle bg-slate-950 p-4 font-mono text-[13px] leading-relaxed text-slate-100">
               <code>{activeQuestion.code_snippet}</code>
             </pre>
           )}
@@ -256,11 +256,11 @@ export function MockInterviewSection({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                   Strengths Observed
                 </p>
-                <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-ink-secondary">
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-ink-secondary">
                   {latestFeedback.strengths.map((s, i) => (
                     <li key={i}>{s}</li>
                   ))}
@@ -268,11 +268,11 @@ export function MockInterviewSection({
               </div>
 
               <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-4">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-300">
-                  <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-900 dark:text-amber-300">
+                  <AlertCircle className="h-4 w-4" aria-hidden="true" />
                   Missing Signals / Gaps
                 </p>
-                <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-ink-secondary">
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-ink-secondary">
                   {latestFeedback.gaps.map((g, i) => (
                     <li key={i}>{g}</li>
                   ))}
@@ -280,7 +280,7 @@ export function MockInterviewSection({
               </div>
             </div>
 
-            <div className="surface-inset p-3.5 text-xs leading-relaxed text-ink-secondary">
+            <div className="surface-inset p-4 text-sm leading-relaxed text-ink-secondary">
               <span className="font-semibold text-ink">Coaching Tip: </span>
               {latestFeedback.modelTip}
             </div>
@@ -290,7 +290,7 @@ export function MockInterviewSection({
                 <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
                 Interviewer Follow-Up Probe
               </p>
-              <p className="mt-1.5 text-sm font-medium text-ink">
+              <p className="mt-1.5 text-[15px] font-medium text-ink">
                 {latestFeedback.nextFollowUp}
               </p>
               <textarea

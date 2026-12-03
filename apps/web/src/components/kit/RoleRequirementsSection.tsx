@@ -37,7 +37,7 @@ export function RoleRequirementsSection({ kit }: { kit: KitData }) {
             <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
               Key Responsibilities
             </h3>
-            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-secondary">
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-ink-secondary">
               {kit.role.responsibilities.map((resp, idx) => (
                 <li key={idx}>{resp}</li>
               ))}
@@ -77,7 +77,7 @@ export function RoleRequirementsSection({ kit }: { kit: KitData }) {
                         {req.kind}
                       </span>
                     </div>
-                    <p className="text-sm leading-relaxed text-ink">{req.text}</p>
+                    <p className="text-[15px] leading-relaxed text-ink">{req.text}</p>
                   </div>
 
                   <div className="shrink-0">

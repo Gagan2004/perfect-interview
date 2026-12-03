@@ -109,10 +109,10 @@ export function StoryBankSection({
       <div className="surface-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold text-ink">
+            <h2 className="font-display text-lg font-semibold tracking-tight text-ink">
               STAR Story Coverage Matrix
             </h2>
-            <p className="text-xs text-muted">
+            <p className="mt-0.5 text-sm text-muted">
               Prepare 3–5 concrete personal project stories and map them to the role&apos;s
               must-have requirements.
             </p>
@@ -120,7 +120,7 @@ export function StoryBankSection({
           <button
             type="button"
             onClick={() => setShowForm((v) => !v)}
-            className="btn-primary min-h-[40px] px-3.5 text-xs"
+            className="btn-primary min-h-[40px] px-3.5 text-sm"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Add STAR Story
@@ -287,8 +287,8 @@ export function StoryBankSection({
               <article key={story.id} className="surface-card p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-subtle pb-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-ink">{story.title}</h3>
-                    {story.context && <p className="text-xs text-muted">{story.context}</p>}
+                    <h3 className="text-[15px] font-semibold text-ink">{story.title}</h3>
+                    {story.context && <p className="text-sm text-muted">{story.context}</p>}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -316,23 +316,23 @@ export function StoryBankSection({
                   </div>
                 </div>
 
-                <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
+                <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
                   <div>
-                    <span className="font-semibold uppercase text-muted">Situation:</span>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted">Situation:</span>
                     <p className="mt-0.5 leading-relaxed text-ink-secondary">{story.situation}</p>
                   </div>
                   <div>
-                    <span className="font-semibold uppercase text-muted">Task:</span>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted">Task:</span>
                     <p className="mt-0.5 leading-relaxed text-ink-secondary">
                       {story.task || "—"}
                     </p>
                   </div>
                   <div>
-                    <span className="font-semibold uppercase text-muted">Action:</span>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted">Action:</span>
                     <p className="mt-0.5 leading-relaxed text-ink-secondary">{story.action}</p>
                   </div>
                   <div>
-                    <span className="font-semibold uppercase text-muted">Result:</span>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted">Result:</span>
                     <p className="mt-0.5 leading-relaxed text-ink-secondary">
                       {story.result || "—"}
                     </p>
@@ -351,7 +351,7 @@ export function StoryBankSection({
                 </div>
 
                 {fb && (
-                  <div className="mt-4 space-y-2 rounded-xl border border-accent/25 bg-accent-soft/40 p-4 text-xs">
+                  <div className="mt-4 space-y-2 rounded-xl border border-accent/25 bg-accent-soft/40 p-4 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-ink">
                         STAR Specificity Score: {fb.specificity_score}/5

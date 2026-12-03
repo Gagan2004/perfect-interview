@@ -106,10 +106,10 @@ export default function DashboardPage() {
           <p className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
             Interview Studio
           </p>
-          <h1 className="mt-1 font-serif text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             Your Prep Dossiers
           </h1>
-          <p className="mt-1.5 text-sm text-ink-secondary">
+          <p className="mt-1.5 text-[15px] text-ink-secondary">
             Each dossier combines crawled company research, requirement-verified questions,
             and timed practice.
           </p>
@@ -194,10 +194,10 @@ export default function DashboardPage() {
       ) : filtered.length === 0 ? (
         <div className="surface-card border-dashed p-10 text-center">
           <FileText className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
-          <h2 className="mt-3 font-serif text-xl font-medium text-ink">
+          <h2 className="mt-3 font-display text-xl font-semibold tracking-tight text-ink">
             {kits.length === 0 ? "No interview dossiers yet" : "No matching dossiers"}
           </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">
+          <p className="mx-auto mt-1.5 max-w-md text-[15px] text-muted">
             {kits.length === 0
               ? "Paste a job description and company website, or upload a batch file to generate your first tailored prep dossier."
               : "Try clearing your search or switching status filter."}
@@ -228,7 +228,7 @@ export default function DashboardPage() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={doc.status} percent={doc.progress.percent} />
-                      <span className="inline-flex items-center gap-1 rounded-full border border-subtle bg-elevated px-2.5 py-0.5 font-mono text-[11px] font-medium text-ink-secondary">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-subtle bg-elevated px-2.5 py-0.5 font-mono text-xs font-medium text-ink-secondary">
                         <Calendar className="h-3 w-3" aria-hidden="true" />
                         {doc.input.days}d plan
                       </span>
@@ -254,10 +254,10 @@ export default function DashboardPage() {
                   </div>
 
                   <Link href={`/kits/${doc._id}`} className="mt-4 block">
-                    <h2 className="font-serif text-xl font-medium leading-snug text-ink transition group-hover:text-accent">
+                    <h2 className="font-display text-xl font-semibold leading-snug tracking-tight text-ink transition group-hover:text-accent">
                       {kit?.role.title || "Researching Role & Company..."}
                     </h2>
-                    <p className="mt-0.5 text-sm font-medium text-ink-secondary">
+                    <p className="mt-1 text-[15px] font-medium text-ink-secondary">
                       {kit?.source.company || doc.input.company_url}
                       {kit?.source.location &&
                         kit.source.location.toLowerCase() !== "not specified" && (
@@ -267,23 +267,23 @@ export default function DashboardPage() {
                   </Link>
 
                   {doc.status === "failed" && doc.error && (
-                    <p className="mt-2.5 line-clamp-2 text-xs text-rose-600 dark:text-rose-400">
+                    <p className="mt-2.5 line-clamp-2 text-sm text-rose-600 dark:text-rose-400">
                       {doc.error.message}
                     </p>
                   )}
 
                   {doc.warnings.length > 0 && doc.status === "completed" && (
-                    <p className="mt-2.5 inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <p className="mt-2.5 inline-flex items-center gap-1 text-sm text-amber-700 dark:text-amber-400">
+                      <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                       {doc.warnings.length} research note{doc.warnings.length > 1 ? "s" : ""}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-subtle pt-4 text-xs">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-subtle pt-4 text-sm">
                   {kit ? (
                     <>
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-muted">
                         <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
                           {coveredPct}% reqs
                         </span>
@@ -295,10 +295,10 @@ export default function DashboardPage() {
 
                       <Link
                         href={`/kits/${doc._id}`}
-                        className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline"
                       >
                         Open Studio
-                        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     </>
                   ) : (

@@ -216,10 +216,10 @@ export function PracticeModeSection({
                 </div>
 
                 <div className="my-6">
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-accent">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
                     Active Recall Prompt
                   </p>
-                  <h3 className="mt-3 font-serif text-2xl font-medium leading-snug text-ink">
+                  <h3 className="mt-3 font-display text-2xl font-semibold leading-snug tracking-tight text-ink">
                     {currentCard.front}
                   </h3>
                 </div>
@@ -240,10 +240,10 @@ export function PracticeModeSection({
                 </div>
 
                 <div className="my-4 overflow-y-auto">
-                  <p className="text-xs font-medium text-muted line-clamp-2">
+                  <p className="text-sm font-medium text-muted line-clamp-2">
                     {currentCard.front}
                   </p>
-                  <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-ink sm:text-base">
+                  <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink sm:text-base">
                     {currentCard.back}
                   </p>
                 </div>
@@ -259,7 +259,7 @@ export function PracticeModeSection({
           <div className="surface-card p-4">
             {revealed ? (
               <div className="space-y-2.5">
-                <p className="text-center text-xs font-medium text-muted">
+                <p className="text-center text-sm font-medium text-muted">
                   How confident did you feel?{" "}
                   <span className="hidden sm:inline">
                     (<span className="kbd-chip">1</span> <span className="kbd-chip">2</span>{" "}
@@ -271,7 +271,7 @@ export function PracticeModeSection({
                     type="button"
                     disabled={submitting}
                     onClick={() => void handleRate(1)}
-                    className="min-h-[44px] rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-300"
+                    className="min-h-[44px] rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-300"
                   >
                     1 · Needs Work
                   </button>
@@ -279,7 +279,7 @@ export function PracticeModeSection({
                     type="button"
                     disabled={submitting}
                     onClick={() => void handleRate(2)}
-                    className="min-h-[44px] rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-300"
+                    className="min-h-[44px] rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-500/20 disabled:opacity-50 dark:text-amber-300"
                   >
                     2 · Getting There
                   </button>
@@ -287,7 +287,7 @@ export function PracticeModeSection({
                     type="button"
                     disabled={submitting}
                     onClick={() => void handleRate(3)}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-300"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-500/20 disabled:opacity-50 dark:text-emerald-300"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     3 · Confident

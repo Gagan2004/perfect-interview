@@ -33,7 +33,7 @@ export function Navbar() {
             className="flex min-h-[40px] items-center gap-2.5 rounded-xl px-1 font-semibold text-ink transition hover:opacity-85"
           >
             <BrandMark size="sm" />
-            <span className="font-serif text-xl font-medium tracking-tight">
+            <span className="font-display text-lg font-semibold tracking-tight">
               Trao Prep
             </span>
           </Link>
@@ -82,16 +82,16 @@ export function Navbar() {
                 className="hidden items-center gap-2 rounded-xl border border-subtle bg-surface px-2.5 py-1 md:inline-flex"
                 title={user.email}
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-soft font-mono text-[11px] font-semibold text-accent">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent-soft font-mono text-xs font-semibold text-accent">
                   {initials || "U"}
                 </span>
-                <span className="text-xs font-medium text-ink-secondary">{user.name}</span>
+                <span className="text-sm font-medium text-ink-secondary">{user.name}</span>
               </div>
               <button
                 type="button"
                 onClick={() => void logout()}
                 aria-label="Sign out"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-strong bg-surface px-3 py-1.5 text-xs font-medium text-ink-secondary shadow-sm transition hover:bg-elevated hover:text-ink"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-strong bg-surface px-3 py-1.5 text-sm font-medium text-ink-secondary shadow-sm transition hover:bg-elevated hover:text-ink"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span className="hidden sm:inline">Sign out</span>
