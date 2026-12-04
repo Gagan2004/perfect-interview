@@ -1,5 +1,19 @@
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") || "http://localhost:4000";
+function resolveApiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL;
+  if (configured !== undefined) {
+    return configured === "/" ? "" : configured.replace(/\/+$/, "");
+  }
+  if (
+    typeof window !== "undefined" &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1"
+  ) {
+    return "";
+  }
+  return "http://localhost:4000";
+}
+
+const API_BASE = resolveApiBase();
 
 const TOKEN_STORAGE_KEY = "trao_auth_token";
 

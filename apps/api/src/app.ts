@@ -3,8 +3,19 @@ import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
 import { loadApiEnv } from "./config/env.js";
+import { ensureDbConnected } from "./db.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createKitsRouter } from "./routes/kits.js";
+
+function isAllowedVercelOrigin(origin: string): boolean {
+  const deploymentHosts = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ].filter(Boolean) as string[];
+
+  return deploymentHosts.some((host) => origin === `https://${host}`);
+}
 
 export function createApp() {
   const env = loadApiEnv();
@@ -16,7 +27,11 @@ export function createApp() {
     cors({
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        if (env.corsOrigins.includes(origin) || env.corsOrigins.includes("*")) {
+        if (
+          env.corsOrigins.includes(origin) ||
+          env.corsOrigins.includes("*") ||
+          isAllowedVercelOrigin(origin)
+        ) {
           return callback(null, true);
         }
         return callback(new Error("CORS origin not allowed"));
@@ -29,6 +44,15 @@ export function createApp() {
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true, service: "trao-api" });
+  });
+
+  app.use("/api", async (_req, _res, next) => {
+    try {
+      await ensureDbConnected();
+      next();
+    } catch (err) {
+      next(err);
+    }
   });
 
   app.use("/api/auth", createAuthRouter());

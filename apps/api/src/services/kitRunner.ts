@@ -1,11 +1,13 @@
 import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
+import { waitUntil } from "@vercel/functions";
 import {
   generateInterviewKit,
   LlmGateway,
   type ProgressEvent,
 } from "@trao/core";
 import { loadApiEnv } from "../config/env.js";
+import { ensureDbConnected } from "../db.js";
 import { CrawlCacheModel } from "../models/CrawlCache.js";
 import { KitModel } from "../models/Kit.js";
 import { buildInitialMeta } from "./builderState.js";
@@ -44,7 +46,12 @@ function hashUrl(url: string): string {
 
 export function enqueueKitGeneration(kitId: string): void {
   pendingQueue.push(kitId);
-  void drainQueue();
+  const promise = drainQueue();
+  try {
+    waitUntil(promise);
+  } catch {
+    // Non-serverless runtimes execute drainQueue asynchronously without waitUntil
+  }
 }
 
 async function drainQueue(): Promise<void> {
@@ -54,10 +61,13 @@ async function drainQueue(): Promise<void> {
 
   activeWorkers++;
   try {
+    await ensureDbConnected();
     await runKitJob(nextId);
   } finally {
     activeWorkers--;
-    void drainQueue();
+    if (pendingQueue.length > 0) {
+      await drainQueue();
+    }
   }
 }
 

@@ -215,7 +215,12 @@ export function createKitsRouter(): Router {
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders?.();
 
+    let closed = false;
+    let lastSignature = `${doc.status}:${doc.progress.stage}:${doc.progress.percent}:${doc.progress.message}`;
+
     const sendEvent = (payload: KitStreamEvent) => {
+      if (closed) return;
+      lastSignature = `${payload.status}:${payload.stage}:${payload.percent}:${payload.message}`;
       res.write(`data: ${JSON.stringify(payload)}\n\n`);
     };
 
@@ -234,27 +239,59 @@ export function createKitsRouter(): Router {
       return;
     }
 
-    const listener = (ev: KitStreamEvent) => {
-      sendEvent(ev);
-      if (ev.status === "completed" || ev.status === "failed") {
-        cleanup();
+    const closeStream = () => {
+      if (closed) return;
+      closed = true;
+      clearInterval(heartbeat);
+      clearInterval(dbPoll);
+      kitEventHub.off(channel, listener);
+      if (!res.writableEnded) {
         res.end();
       }
     };
 
+    const listener = (ev: KitStreamEvent) => {
+      sendEvent(ev);
+      if (ev.status === "completed" || ev.status === "failed") {
+        closeStream();
+      }
+    };
+
+    // Poll MongoDB so SSE works across separate serverless invocations as well as single-process runs
+    const dbPoll = setInterval(() => {
+      if (closed) return;
+      void KitModel.findOne({ _id: req.params.id, userId: req.user!.id })
+        .select("status progress warnings error")
+        .lean()
+        .then((latest) => {
+          if (closed || !latest) return;
+          const sig = `${latest.status}:${latest.progress.stage}:${latest.progress.percent}:${latest.progress.message}`;
+          if (sig !== lastSignature) {
+            sendEvent({
+              kitId: String(latest._id),
+              status: latest.status,
+              stage: latest.progress.stage,
+              percent: latest.progress.percent,
+              message: latest.progress.message,
+              warnings: latest.warnings,
+              error: latest.error,
+            });
+          }
+          if (latest.status === "completed" || latest.status === "failed") {
+            closeStream();
+          }
+        })
+        .catch(() => undefined);
+    }, 1500);
+
     const heartbeat = setInterval(() => {
-      res.write(": heartbeat\n\n");
+      if (!closed) res.write(": heartbeat\n\n");
     }, 15_000);
 
     const channel = `kit:${String(doc._id)}`;
     kitEventHub.on(channel, listener);
 
-    const cleanup = () => {
-      clearInterval(heartbeat);
-      kitEventHub.off(channel, listener);
-    };
-
-    req.on("close", cleanup);
+    req.on("close", closeStream);
   });
 
   // Create single kit (with duplicate submission guard)
