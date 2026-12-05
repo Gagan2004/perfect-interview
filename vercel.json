@@ -9,19 +9,13 @@
     "backend": {
       "root": "apps/api",
       "framework": "node",
+      "entrypoint": "src/index.ts",
       "buildCommand": "cd ../.. && npm run build --workspace=packages/core && npm run build --workspace=apps/api",
-      "outputDirectory": "public",
       "functions": {
-        "api/**/*.mjs": {
+        "**/*": {
           "maxDuration": 300
         }
-      },
-      "rewrites": [
-        {
-          "source": "/(.*)",
-          "destination": "/api/index"
-        }
-      ]
+      }
     }
   },
   "rewrites": [
