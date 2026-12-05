@@ -79,3 +79,6 @@ export function createApp() {
 
   return app;
 }
+
+const app: express.Express = createApp();
+export default app;

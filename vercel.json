@@ -9,7 +9,6 @@
     "backend": {
       "root": "apps/api",
       "framework": "node",
-      "entrypoint": "src/index.ts",
       "buildCommand": "cd ../.. && npm run build --workspace=packages/core && npm run build --workspace=apps/api",
       "functions": {
         "**/*": {
