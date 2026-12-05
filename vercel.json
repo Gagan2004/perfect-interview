@@ -10,11 +10,18 @@
       "root": "apps/api",
       "framework": "node",
       "buildCommand": "cd ../.. && npm run build --workspace=packages/core && npm run build --workspace=apps/api",
+      "outputDirectory": "public",
       "functions": {
         "**/*": {
           "maxDuration": 300
         }
-      }
+      },
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/api/index"
+        }
+      ]
     }
   },
   "rewrites": [
