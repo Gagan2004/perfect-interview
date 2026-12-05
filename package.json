@@ -2,6 +2,7 @@
   "name": "trao-interview-prep",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Personalized interview preparation kit generator, builder, and practice platform.",
   "workspaces": [
     "packages/core",
