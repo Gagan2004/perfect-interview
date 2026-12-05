@@ -60,11 +60,21 @@ export function createApp() {
 
   app.use(
     (
-      err: Error,
+      err: Error & { status?: number; type?: string },
       _req: express.Request,
       res: express.Response,
       _next: express.NextFunction
     ) => {
+      if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+        res.status(400).json({
+          error: {
+            code: "INVALID_JSON",
+            message: "Malformed JSON request body.",
+          },
+        });
+        return;
+      }
+      console.error("[api] Unhandled request error:", err);
       res.status(500).json({
         error: {
           code: "INTERNAL_ERROR",
