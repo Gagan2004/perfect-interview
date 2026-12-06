@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useAuth } from "@/components/AuthContext";
 import { AuthEditorialPanel } from "@/components/AuthEditorialPanel";
+import { DemoAccessButton } from "@/components/DemoAccessButton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ApiError } from "@/lib/api";
 
@@ -145,6 +146,8 @@ export default function RegisterPage() {
                 )}
               </button>
             </form>
+
+            <DemoAccessButton disabled={submitting} onError={setError} />
 
             <p className="mt-6 text-center text-sm text-muted">
               Already registered?{" "}
