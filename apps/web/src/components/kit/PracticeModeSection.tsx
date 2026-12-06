@@ -9,7 +9,7 @@ function scoreCardForQueue(
   meta: KitBuilderMeta | null,
   mustReqIds: Set<string>
 ): number {
-  const entry = meta?.practice[fc.id];
+  const entry = meta?.practice?.[fc.id];
   const isMust = fc.requirement_ids.some((id) => mustReqIds.has(id));
 
   if (!entry) {
@@ -43,7 +43,7 @@ export function PracticeModeSection({
   const orderedQueue = useMemo(() => {
     const base = weakSpotsOnly
       ? kit.flashcards.filter((fc) => {
-          const entry = meta?.practice[fc.id];
+          const entry = meta?.practice?.[fc.id];
           const isLowOrDue = !entry || entry.confidence <= 2;
           const isMust = fc.requirement_ids.some((id) => mustReqIds.has(id));
           return isLowOrDue || isMust;
@@ -104,12 +104,12 @@ export function PracticeModeSection({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [revealed, handleRate, orderedQueue.length]);
 
-  const coveredCount = kit.flashcards.filter((fc) => Boolean(meta?.practice[fc.id])).length;
+  const coveredCount = kit.flashcards.filter((fc) => Boolean(meta?.practice?.[fc.id])).length;
   const confidentCount = kit.flashcards.filter(
-    (fc) => meta?.practice[fc.id]?.confidence === 3
+    (fc) => meta?.practice?.[fc.id]?.confidence === 3
   ).length;
   const needsWorkCount = kit.flashcards.filter(
-    (fc) => meta?.practice[fc.id]?.confidence === 1
+    (fc) => meta?.practice?.[fc.id]?.confidence === 1
   ).length;
   const coveragePct =
     kit.flashcards.length > 0

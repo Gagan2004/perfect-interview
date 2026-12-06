@@ -171,9 +171,9 @@ export function FlashcardsSection({
 
       <div className="grid gap-4 md:grid-cols-2">
         {kit.flashcards.map((fc) => {
-          const prov = meta?.flashcards[fc.id];
+          const prov = meta?.flashcards?.[fc.id];
           const isPinned = prov?.pinned ?? false;
-          const practice = meta?.practice[fc.id];
+          const practice = meta?.practice?.[fc.id];
           const isEditing = editingIds.has(fc.id);
 
           return (

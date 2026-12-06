@@ -49,6 +49,33 @@ export function buildInitialMeta(kit: Kit): KitBuilderMeta {
 }
 
 /**
+ * Normalizes persisted builder metadata so optional/minimized nested maps
+ * (`practice`, `questions`, `flashcards`, `storyBank`, `mockAttempts`, `companyBrief`)
+ * are always defined when `meta` is non-null.
+ */
+export function normalizeMeta(
+  meta: KitBuilderMeta | null | undefined,
+  kit?: Kit | null
+): KitBuilderMeta | null {
+  if (!meta) return null;
+  const fallback = kit ? buildInitialMeta(kit) : null;
+  return {
+    companyBrief: meta.companyBrief ??
+      fallback?.companyBrief ?? {
+        origin: "generated",
+        edited: false,
+        pinned: false,
+        updatedAt: new Date().toISOString(),
+      },
+    questions: meta.questions ?? fallback?.questions ?? {},
+    flashcards: meta.flashcards ?? fallback?.flashcards ?? {},
+    practice: meta.practice ?? {},
+    storyBank: meta.storyBank ?? [],
+    mockAttempts: meta.mockAttempts ?? {},
+  };
+}
+
+/**
  * Identifies all question IDs in the target category that MUST survive regeneration
  * (user-created, user-edited, or explicitly pinned).
  */
@@ -62,7 +89,7 @@ export function getPreservedQuestionIds(
 
   for (const q of kit.questions) {
     if (q.category !== category) continue;
-    const prov = meta.questions[q.id];
+    const prov = meta.questions?.[q.id];
     if (prov && (prov.origin === "user" || prov.edited || prov.pinned)) {
       preserved.add(q.id);
     }
@@ -80,7 +107,8 @@ export function mergeMetaAfterCategoryRegen(
   addedQuestionIds: string[],
   removedQuestionIds: string[]
 ): KitBuilderMeta {
-  const base = oldMeta ? structuredClone(oldMeta) : buildInitialMeta(updatedKit);
+  const normalized = normalizeMeta(oldMeta, updatedKit);
+  const base = normalized ? structuredClone(normalized) : buildInitialMeta(updatedKit);
   const now = new Date().toISOString();
 
   for (const removedId of removedQuestionIds) {
@@ -141,8 +169,9 @@ export function applyBuilderMutations(
 ): { kit: Kit; meta: KitBuilderMeta } {
   const now = new Date().toISOString();
   const nextKit: Kit = structuredClone(currentKit);
-  const nextMeta: KitBuilderMeta = currentMeta
-    ? structuredClone(currentMeta)
+  const normalized = normalizeMeta(currentMeta, currentKit);
+  const nextMeta: KitBuilderMeta = normalized
+    ? structuredClone(normalized)
     : buildInitialMeta(currentKit);
 
   if (patch.company_brief) {
@@ -341,7 +370,8 @@ export function recordMockAttempt(
   questionId: string,
   attempt: Omit<MockAttemptEntry, "id" | "createdAt">
 ): { meta: KitBuilderMeta; entry: MockAttemptEntry } {
-  const nextMeta = meta ? structuredClone(meta) : buildInitialMeta(kit);
+  const normalized = normalizeMeta(meta, kit);
+  const nextMeta = normalized ? structuredClone(normalized) : buildInitialMeta(kit);
   if (!nextMeta.mockAttempts) {
     nextMeta.mockAttempts = {};
   }
@@ -364,7 +394,8 @@ export function updatePracticeProgress(
   flashcardId: string,
   confidence: 1 | 2 | 3
 ): KitBuilderMeta {
-  const nextMeta = meta ? structuredClone(meta) : buildInitialMeta(kit);
+  const normalized = normalizeMeta(meta, kit);
+  const nextMeta = normalized ? structuredClone(normalized) : buildInitialMeta(kit);
   const existing = nextMeta.practice[flashcardId];
   const attempts = (existing?.attempts ?? 0) + 1;
   const nowMs = Date.now();

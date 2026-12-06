@@ -21,6 +21,7 @@ import {
   applyBuilderMutations,
   getPreservedQuestionIds,
   mergeMetaAfterCategoryRegen,
+  normalizeMeta,
   recordMockAttempt,
   updatePracticeProgress,
 } from "../services/builderState.js";
@@ -187,7 +188,12 @@ export function createKitsRouter(): Router {
       .sort({ updatedAt: -1 })
       .select("-input.jd")
       .lean();
-    res.json({ kits: docs });
+    res.json({
+      kits: docs.map((doc) => ({
+        ...doc,
+        meta: normalizeMeta(doc.meta, doc.kit),
+      })),
+    });
   });
 
   // Get single kit owned by current user
@@ -199,7 +205,12 @@ export function createKitsRouter(): Router {
       });
       return;
     }
-    res.json({ kitDoc: doc });
+    res.json({
+      kitDoc: {
+        ...doc,
+        meta: normalizeMeta(doc.meta, doc.kit),
+      },
+    });
   });
 
   // SSE stream for live generation progress

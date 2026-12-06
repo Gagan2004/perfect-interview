@@ -48,7 +48,7 @@ export function computeKitReadiness(
     let lowConfidence = 0;
 
     for (const card of linkedCards) {
-      const entry = meta?.practice[card.id];
+      const entry = meta?.practice?.[card.id];
       if (!entry) {
         unpracticed++;
         cardScoreSum += 0.25;

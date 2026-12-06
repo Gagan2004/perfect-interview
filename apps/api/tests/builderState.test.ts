@@ -5,6 +5,7 @@ import {
   buildInitialMeta,
   getPreservedQuestionIds,
   mergeMetaAfterCategoryRegen,
+  normalizeMeta,
   recordMockAttempt,
   updatePracticeProgress,
 } from "../src/services/builderState.js";
@@ -200,5 +201,28 @@ describe("Builder provenance & section regeneration", () => {
 
     expect(mocked.meta.mockAttempts?.q1).toHaveLength(1);
     expect(mocked.meta.mockAttempts?.q1[0].score).toBe(4);
+  });
+
+  it("normalizes minimized meta objects where Mongoose stripped empty practice/mockAttempts maps", () => {
+    const kit = sampleKit();
+    const initial = buildInitialMeta(kit);
+    const minimized = {
+      companyBrief: initial.companyBrief,
+      questions: initial.questions,
+      flashcards: initial.flashcards,
+    } as unknown as typeof initial;
+
+    const normalized = normalizeMeta(minimized, kit);
+    expect(normalized?.practice).toEqual({});
+    expect(normalized?.mockAttempts).toEqual({});
+    expect(normalized?.storyBank).toEqual([]);
+
+    const practiced = updatePracticeProgress(minimized, kit, "f1", 2);
+    expect(practiced.practice.f1.confidence).toBe(2);
+
+    const edited = applyBuilderMutations(kit, minimized, {
+      flashcards: kit.flashcards.filter((f) => f.id !== "f1"),
+    });
+    expect(edited.kit.flashcards).toEqual([]);
   });
 });

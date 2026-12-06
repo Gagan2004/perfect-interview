@@ -73,7 +73,7 @@ export function QuestionBankSection({
     activeCat === "all"
       ? 0
       : visibleQuestions.filter((q) => {
-          const p = meta?.questions[q.id];
+          const p = meta?.questions?.[q.id];
           return p && (p.origin === "user" || p.edited || p.pinned);
         }).length;
 
@@ -360,7 +360,7 @@ export function QuestionBankSection({
       ) : (
         <div className="space-y-3">
           {visibleQuestions.map((q) => {
-            const prov = meta?.questions[q.id];
+            const prov = meta?.questions?.[q.id];
             const isPinned = prov?.pinned ?? false;
             const isUser = prov?.origin === "user";
             const isEdited = prov?.edited ?? false;

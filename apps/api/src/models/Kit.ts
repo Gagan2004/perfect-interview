@@ -116,7 +116,7 @@ const KitSchema = new Schema<KitDoc>(
     error: { type: Schema.Types.Mixed, default: null },
     version: { type: Number, default: 1 },
   },
-  { timestamps: true }
+  { timestamps: true, minimize: false }
 );
 
 export const KitModel =

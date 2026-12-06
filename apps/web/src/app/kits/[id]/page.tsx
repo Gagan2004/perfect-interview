@@ -366,7 +366,7 @@ export default function KitWorkspacePage() {
   const handleToggleQuestionPin = (questionId: string, pinned: boolean) => {
     updateLocalKit((prev, prevMeta) => {
       if (!prevMeta) return { kit: prev, meta: null };
-      const existing = prevMeta.questions[questionId];
+      const existing = prevMeta.questions?.[questionId];
       return {
         kit: prev,
         meta: {
@@ -436,7 +436,7 @@ export default function KitWorkspacePage() {
   const handleToggleFlashcardPin = (flashcardId: string, pinned: boolean) => {
     updateLocalKit((prev, prevMeta) => {
       if (!prevMeta) return { kit: prev, meta: null };
-      const existing = prevMeta.flashcards[flashcardId];
+      const existing = prevMeta.flashcards?.[flashcardId];
       return {
         kit: prev,
         meta: {
